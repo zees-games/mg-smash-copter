@@ -155,7 +155,6 @@ func _field_reach() -> float:
 
 
 ## What [method _field_reach_now] reads: the grid's config and every layout that sizes its own field.
-##
 ## The values themselves rather than a string of them: bots ask several times a tick, and formatting the floats cost
 ## more than the answer it guarded.
 func _reach_key() -> Array:

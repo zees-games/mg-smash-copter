@@ -2,11 +2,7 @@ extends GSGameVisualQaCapture
 
 ## Smash Copter's visual QA capture (docs/testing.md; the loop is gs-game's docs/visual-qa.md). Four kinds of item, each
 ## recorded frame by frame at --fps in three views (f first person, t behind-right, o an opponent in front):
-##   person_<letter>  one of the six people (ScFigure) standing, walking, running, jumping.
-##   weapon_<id>      a weapon the server deals: f is the real view model (ZeeViewModel with its arms) at the eye, t and o
-##                    draw the person holding it (ScFigure.hold) through draw, fire and reload.
-##   copter           the chopper parked with its rotor idling, and flying nose-down; f is the pilot's seat.
-##   prop_<id>        a prop the cannon throws, on a turntable, one full turn in two seconds.
+## person_<letter>, weapon_<id>, copter, prop_<id>; what each shows is in docs/comment-notes.md.
 
 const ScFigure := preload("../game/sc_figure.gd")
 const ScContent := preload("../game/sc_content.gd")

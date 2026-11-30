@@ -1,9 +1,8 @@
 extends RefCounted
 
 ## The phone's controls: gs-mobile's stick, drag-look and buttons over the HUD, driving the client's own [GSFpsTouchSampler].
-## The buttons are the ones this game always had (gs-game's fps preset, the use button labelled E): fire and alt-fire (in the chopper's seat, the same two),
-## jump/up, crouch/down, get in or out of the chopper, reload, the showdown's weapon arrows, the held scoreboard and chat.
-## Auto-fire and aim assist are gs-mobile's and stay off: this is a team game of platforms where a gun is only the last round's, so the overlay is given no crosshair query.
+## The buttons are gs-game's fps preset (the use button labelled E); the full list is in docs/comment-notes.md.
+## Auto-fire and aim assist are gs-mobile's and stay off: a gun is only the last round's, so the overlay is given no crosshair query.
 
 const FIRE := GSGameTouchLayout.FIRE
 const ALT := GSGameTouchLayout.ALT

@@ -139,11 +139,9 @@ func _build_camera() -> void:
 	_warm_weapon_views()
 
 
-## Builds each gun this server deals once on a hidden view model under the loading cover
-## ([ZeeWeaponViewWarm] holds the gate's `weapons` reason until done), so the handover's first
-## draw of a gun neither loads its model nor compiles its materials mid-round. The hands
-## themselves only exist from the handover on, so the warm copies a bare [ZeeViewModel],
-## which is what [method _arm_locally] builds (start_for's default look).
+## Builds each gun this server deals once on a hidden view model under the loading cover ([ZeeWeaponViewWarm] holds
+## the gate's `weapons` reason until done), so the handover's first draw of a gun neither loads its model nor compiles
+## its materials mid-round. The warm copies a bare [ZeeViewModel], as [method _arm_locally] builds.
 func _warm_weapon_views() -> void:
 	if _views_warmed or camera == null or game == null:
 		return

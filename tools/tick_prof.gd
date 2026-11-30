@@ -1,10 +1,8 @@
 extends "soak.gd"
 
-## Server tick profile on the soak harness: the same game, map and stand-ins as tools/soak.gd, with each tick's
-## game step timed in microseconds (the soak's own checks stay outside the timer). The first `--warm N` ticks
-## are left out. `--script-top N` (Godot started with -d) adds the N GDScript functions with the most total and
-## the most self time per tick. Run: godot [-d] --headless --path . res://tools/tick_prof.tscn -- --bots 24
-## --minutes 1 [--script-top 30]. Prints one TICKTOTAL line (mean, p50, p99 us per tick) and TICKFUNC lines.
+## Server tick profile on the soak harness (tools/soak.gd's game, map and stand-ins), each tick's game step timed in
+## microseconds; `--warm N` ticks are left out, `--script-top N` (with -d) adds the top GDScript functions. Prints one
+## TICKTOTAL line (mean, p50, p99 us) and TICKFUNC lines. Run: godot [-d] --headless --path . res://tools/tick_prof.tscn -- --bots 24 --minutes 1
 
 var _prof_warm := 640
 var _prof_top := 0
