@@ -105,8 +105,8 @@ func _test_a_swing_is_drawn() -> void:
 	await get_tree().process_frame
 	figure.pose(Vector3.ZERO, 0.0, 0.0)
 	# The wall-clock step kept a timestamp; game time leaves it alone.
-	_check(figure.person != null and figure._posed_at_usec == -1,
-		"a figure animates by game time (frame_delta), not the wall clock", str(figure._posed_at_usec))
+	_check(figure.person != null and not ("_posed_at_usec" in figure),
+		"a figure animates by game time (frame_delta), not the wall clock", String(figure.clip))
 	var held_at: Array[Quaternion] = []
 	for b in arms:
 		held_at.append(bones.get_bone_pose_rotation(b))

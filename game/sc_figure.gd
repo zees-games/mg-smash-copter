@@ -1,63 +1,8 @@
-extends Node3D
+extends GSPlayerFigure
 
-const ScPaths := preload("sc_paths.gd")
-
-## What somebody ELSE looks like: a Kenney blocky character, scaled to the player's hull,
-## wearing their side's colour on the torso and turned to where they are looking. Client
-## side only; a server never builds one.
-##
-## [b]This game drew no person at all until 2026-09-24.[/b] Every player's own view was
-## first person, and third person showed the platform rather than the player — so nobody had
-## needed a body until a networked client, whose other players were drawn as nothing. Their
-## node moved, their beacon marked them, and a platform leaned toward a patch of empty deck.
-## See `ScPlayer.present_body` for when one is shown.
-##
-## [b]Top level, and placed by its caller every frame.[/b] The player node is the
-## simulation's: on a remote player it is written by the interpolator once a frame, but on
-## the local player and on every offline stand-in it moves once a TICK, and a body hung off
-## it would step at the tick rate while the camera beside it is blended between ticks. So
-## `ScClient.present_frame` hands every body the position this frame draws — the node for a
-## remote player, `render_state()` for one this process simulates — and nothing here
-## computes one.
-##
-## [b]One of the family's people[/b] (gs-player-char's `GSHumanoidFigure`: animated, on the
-## rig every game's players, bots and NPCs share, the same style as the zombies of the family's
-## zombie game), because a player is somebody to see coming and a capsule does not say which way
-## somebody is facing from forty metres. Which person a player is still comes from the blocky
-## kit's atlas their avatar names ([constant ATLASES]): the atlas letter is a look
-## (`GSHumanoidLook.from_letter`), so every avatar document written before the people arrived
-## dresses the same person on every client. [b]The side is on the top[/b], [constant TEAM_TINT] of
-## the way: the first thing anybody needs to read off a body is whose side it is on.
-##
-## [b]The weapon is in the person's own hand[/b] (`GSHumanoidFigure.attachment`, the gun hand of
-## the kit's clips), so it moves with the gun clips and a melee swing; the legs keep walking under
-## a swing because the figure plays it on the upper body only.
-
-const CHANNEL := "sc.figure"
-
-## The people a player can be, by the blocky kit's atlas letters (the avatar documents name them).
-## Only the letter is read: the people are coloured, not textured.
-static var ATLASES: Array[String] = [
-	ScPaths.rebase("res://assets/kenney/characters/Textures/texture-a.png"),
-	ScPaths.rebase("res://assets/kenney/characters/Textures/texture-b.png"),
-	ScPaths.rebase("res://assets/kenney/characters/Textures/texture-c.png"),
-	ScPaths.rebase("res://assets/kenney/characters/Textures/texture-e.png"),
-	ScPaths.rebase("res://assets/kenney/characters/Textures/texture-f.png"),
-	ScPaths.rebase("res://assets/kenney/characters/Textures/texture-k.png"),
-]
-
-## How much of the side's colour goes on the top.
-const TEAM_TINT := 0.62
-
-## Which atlas this figure wears, and the side colour on it. Read by the suite.
-var atlas: String = ""
-var team_colour: Color = Color.WHITE
-
-## Whether the people's art loaded, or a capsule stands in.
-var from_art: bool = false
-
-## The clip playing, for the suite and for `describe()`.
-var clip: StringName = &""
+## What somebody ELSE looks like: the family's default other player ([GSPlayerFigure]) at its stock side tint, with
+## the weapon they hold drawn in the right hand. Client side only; top level, placed by `ScClient.present_frame`
+## every frame. This game drew no person at all until 2026-09-24: every own view was first person.
 
 ## The weapon this figure is drawn holding, by id; empty for empty hands. Read by the suite.
 var holding: StringName = &""
@@ -65,80 +10,17 @@ var holding: StringName = &""
 ## The gun in the hand. Built the first time this figure holds anything; see [method hold].
 var held: ZeeWorldModel = null
 
-## The person, under this node.
-var person: GSHumanoidFigure = null
-
-## How much the weapon in the person's hand is scaled up. The addon's 1.7 left a launcher the
-## length of a forearm in these chibi fists (visual QA); read at [method build].
-var held_scale: float = 2.4
-
-## gs-player-char API level that has GSHumanoidFigure.frame_delta.
-const FRAME_DELTA_LEVEL := 11
-
-var _posed_at_usec: int = -1
-
 
 func _init() -> void:
-	# The caller places it; see the class note.
-	top_level = true
+	channel = "sc.figure"
+	# The addon's 1.7 left a launcher the length of a forearm in these chibi fists (visual QA).
+	held_scale = 2.4
 
 
-## Builds the figure to stand [param height] metres tall, feet at this node's origin, as the
-## person [param atlas_path]'s letter is, with [param colour] on the top.
-func build(height: float, atlas_path: String, colour: Color) -> void:
-	atlas = atlas_path
-	team_colour = colour
-	clip = &""
-	_posed_at_usec = -1
-	# The gun hung off the old person's hand and goes with it; [method hold] builds it again on
-	# the next frame, from [member holding], which outlives a rebuild.
+## The gun hung off the old person's hand and went with it; [method hold] builds it again on the next frame, from
+## [member holding], which outlives a rebuild.
+func _built(_look_used: GSHumanoidLook) -> void:
 	held = null
-	var look := GSHumanoidLook.from_letter(atlas_path)
-	if look == null:
-		look = GSHumanoidLook.stock(hash(atlas_path))
-	if colour != Color.WHITE:
-		look = look.with_side(colour, TEAM_TINT)
-	if person != null:
-		remove_child(person)
-		person.queue_free()
-	person = GSHumanoidFigure.new()
-	person.name = "Person"
-	person.held_scale = held_scale
-	add_child(person)
-	person.build(look, height)
-	from_art = person.from_art
-	if not from_art:
-		GSLog.warn(CHANNEL, "the person's art did not load; a capsule stands in", {"atlas": atlas.get_file()})
-
-
-## The drawn model, for a death that breaks it apart or falls. Null before [method build].
-func body_node() -> Node3D:
-	return person
-
-
-## How the player moves besides its ground speed: `on_floor`, `vertical`, `crouched`, `downed`
-## and the rest [method GSHumanoidFigure.set_motion] reads.
-func set_motion(motion: Dictionary) -> void:
-	if person != null:
-		person.set_motion(motion)
-
-
-## Puts the figure where this frame draws its player, facing [param yaw_radians], moving at
-## [param speed] metres a second over the ground.
-func pose(at: Vector3, yaw_radians: float, speed: float) -> void:
-	global_position = at
-	rotation = Vector3(0.0, yaw_radians, 0.0)
-	if person == null:
-		return
-	# Game time, as the body moves: a wall-clock step skated the feet (slow motion, fixed-rate frames).
-	if GSAddonApi.build_level("gs_player_char") >= FRAME_DELTA_LEVEL:
-		person.animate(speed, person.frame_delta())
-	else:
-		var now := Time.get_ticks_usec()
-		var delta := 0.0 if _posed_at_usec < 0 else clampf((now - _posed_at_usec) / 1e6, 0.0, 0.1)
-		_posed_at_usec = now
-		person.animate(speed, delta)
-	clip = person.clip
 
 
 ## Draws [param id] in the right hand, or nothing for an empty id. [param switching] hides
@@ -190,10 +72,10 @@ func _set_hold_kind() -> void:
 		person.set_hold(GSHumanoidFigure.Hold.NONE)
 		return
 	var art: Variant = ZeeWeaponArtTable.table().get(holding)
-	var pose: StringName = (art as ZeeWeaponArt).pose if art is ZeeWeaponArt else ZeeWeaponArtTable.POSE_RIFLE
-	if pose == ZeeWeaponArtTable.POSE_MELEE:
+	var grip: StringName = (art as ZeeWeaponArt).pose if art is ZeeWeaponArt else ZeeWeaponArtTable.POSE_RIFLE
+	if grip == ZeeWeaponArtTable.POSE_MELEE:
 		person.set_hold(GSHumanoidFigure.Hold.MELEE)
-	elif pose == ZeeWeaponArtTable.POSE_THROWN:
+	elif grip == ZeeWeaponArtTable.POSE_THROWN:
 		person.set_hold(GSHumanoidFigure.Hold.NONE)
 	else:
 		person.set_hold(GSHumanoidFigure.Hold.GUN)
@@ -213,12 +95,6 @@ func fired(times: int, kind: int) -> void:
 		person.swing(GSHumanoidClips.SLASH)
 
 
-## The node a held weapon hangs from, by the name [ZeeWorldModel] asks for: the person's hand.
-func attachment(point: StringName) -> Node3D:
-	if person == null:
-		return null
-	return person.attachment(point)
-
 
 ## How far a watched gun kicks per kind of use, in the recoil's own degrees. The real
 ## recoil is on an outcome that does not travel, so a watcher's is approximate on purpose;
@@ -232,12 +108,7 @@ const WATCHED_RECOIL := {
 
 
 func describe() -> Dictionary:
-	return {
-		"art": from_art,
-		"atlas": atlas.get_file(),
-		"visible": visible,
-		"clip": String(clip),
-		"holding": String(holding),
-		"swinging": person != null and person.overlay != &"",
-		"at": str(global_position.snapped(Vector3.ONE * 0.01)) if is_inside_tree() else "-",
-	}
+	var out := super()
+	out["holding"] = String(holding)
+	out["swinging"] = person != null and person.overlay != &""
+	return out
