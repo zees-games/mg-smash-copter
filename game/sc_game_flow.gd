@@ -657,6 +657,11 @@ func _weapon_pool() -> Array[StringName]:
 	return out
 
 
+## [method _weapon_pool] for the client's view warm (sc_client_view.gd).
+func weapon_pool() -> Array[StringName]:
+	return _weapon_pool()
+
+
 ## The weapons a server deals when the configuration names none; the visual QA capture records each of them.
 static func default_weapon_pool() -> Array[StringName]:
 	var out: Array[StringName] = []

@@ -52,6 +52,8 @@ var workbench_remote: GSGameWorkbenchRemoteClient = null
 var workbench: GSGameWorkbench = null
 var player: ScPlayer = null
 var camera: Camera3D = null
+## True once [method _warm_weapon_views] has run (once per client).
+var _views_warmed: bool = false
 
 ## Keeps the screen covered, and the local body and the input still, until the field, the
 ## player and the camera are all in. See [member GSGameClient.gate].

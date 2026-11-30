@@ -136,6 +136,24 @@ func _build_camera() -> void:
 	third_person = game.view_rules.resolve(third_person)
 
 	_place_camera(player.riding)
+	_warm_weapon_views()
+
+
+## Builds each gun this server deals once on a hidden view model under the loading cover
+## ([ZeeWeaponViewWarm] holds the gate's `weapons` reason until done), so the handover's first
+## draw of a gun neither loads its model nor compiles its materials mid-round. The hands
+## themselves only exist from the handover on, so the warm copies a bare [ZeeViewModel],
+## which is what [method _arm_locally] builds.
+func _warm_weapon_views() -> void:
+	if _views_warmed or camera == null or game == null:
+		return
+	_views_warmed = true
+	var like := ZeeViewModel.new()
+	var warm := ZeeWeaponViewWarm.new()
+	warm.name = "WeaponViewWarm"
+	if not warm.begin(gate, camera, like, ZeeWeaponViewWarm.arts_for(game.weapon_pool()), GSLoadBudget.loader_threads_usable()):
+		warm.free()
+	like.free()
 
 
 ## Puts the camera where this view mode wants it, rebuilding the rig if the mode changed.
