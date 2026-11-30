@@ -349,6 +349,11 @@ func _else_runs_across_a_deck(theirs: ScPlayer, server_theirs: ScPlayer, mine: S
 		server_track.append(server_theirs.controller.state.position)
 
 		for f in range(FRAMES_PER_TICK):
+			# Each frame is 1/60 s long, as present_frame is told, on the interpolator's clock too: it eases its
+			# buffer by the wall time since the last frame, and this loop draws four frames in about a millisecond
+			# then waits a box-dependent 10-17 ms for the physics step, so the whole tick's easing landed on one
+			# frame and the check measured the box's pacing, not the smoothing (as headless_hitreg_ping does in FC).
+			_client_net._last_frame_usec = Time.get_ticks_usec() - int(1.0e6 / 60.0)
 			var _n := ScClient.present_frame(
 				_client_net, _client_game, mine, true, 1.0 / 60.0,
 				float(f) / float(FRAMES_PER_TICK)
@@ -456,6 +461,8 @@ func _else_rides_then_teleports(key: StringName, theirs: ScPlayer, server_theirs
 	for _i in range(24):
 		await _step()
 		for f in range(FRAMES_PER_TICK):
+			# Same 1/60 s frame clock as _else_runs_across_a_deck, so easing does not follow the box's pacing.
+			_client_net._last_frame_usec = Time.get_ticks_usec() - int(1.0e6 / 60.0)
 			var _n := ScClient.present_frame(
 				_client_net, _client_game, mine, true, 1.0 / 60.0,
 				float(f) / float(FRAMES_PER_TICK)
