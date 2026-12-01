@@ -85,7 +85,20 @@ func _give_locally(weapon_id: StringName) -> void:
 func _give_dealt() -> void:
 	if weapons == null or player == null:
 		return
-	var ids: Array[StringName] = []
+	var ids := _dealt_ids()
+	for id in ids:
+		_give_locally(id)
+	if not ids.is_empty() and weapons.arsenal != null:
+		var def := weapons.arsenal.catalogue.get_def(ids[0])
+		if def != null:
+			var _selected := weapons.arsenal.select(def.slot, 0)
+
+
+## What [method _give_dealt] gives, the selected one first; empty before the deal.
+func _dealt_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []  # perf-lint: allow alloc once per deal and once at the view warm
+	if player == null:
+		return ids
 	var world: ZeeWeaponRig = player.weapons
 	if _offline and world != null and world != weapons and world.arsenal != null:
 		var first := world.current_def()
@@ -97,12 +110,7 @@ func _give_dealt() -> void:
 				ids.append(held.def.id)
 	else:
 		ids.append_array(player.dealt)
-	for id in ids:
-		_give_locally(id)
-	if not ids.is_empty() and weapons.arsenal != null:
-		var def := weapons.arsenal.catalogue.get_def(ids[0])
-		if def != null:
-			var _selected := weapons.arsenal.select(def.slot, 0)
+	return ids
 
 
 func _disarm_locally() -> void:
@@ -142,11 +150,21 @@ func _build_camera() -> void:
 ## Builds each gun this server deals once on a hidden view model under the loading cover ([ZeeWeaponViewWarm] holds
 ## the gate's `weapons` reason until done), so the handover's first draw of a gun neither loads its model nor compiles
 ## its materials mid-round. The warm copies a bare [ZeeViewModel], as [method _arm_locally] builds.
+## From zee-gs-weapons 13 only the guns already dealt hold the gate; the rest of the pool is read in play and built at
+## first equip. `--cl_weapon_views_deferred=0`, or an older pack: every one before the gate, as before.
 func _warm_weapon_views() -> void:
 	if _views_warmed or camera == null or game == null:
 		return
 	_views_warmed = true
+	if GSAddonApi.build_level("zee_weapons") >= WEAPON_VIEWS_SPLIT_LEVEL:
+		var warm_script: Script = ZeeWeaponViewWarm  # by name below, so an older zee pack still parses
+		var _split: bool = warm_script.call(&"start_split", gate, camera, _dealt_ids(), game.weapon_pool())  # perf-lint: allow dynamic_call once per session
+		return
 	var _started := ZeeWeaponViewWarm.start_for(gate, camera, game.weapon_pool())
+
+
+## zee-gs-weapons' API level with ZeeWeaponViewWarm.start_split.
+const WEAPON_VIEWS_SPLIT_LEVEL := 13
 
 
 ## Puts the camera where this view mode wants it, rebuilding the rig if the mode changed.
