@@ -14,7 +14,6 @@ game/sc_client.gd	57
 game/sc_client_spectate.gd	30
 game/sc_client_view.gd	40
 game/sc_game.gd	30
-game/sc_hud.gd	70
 game/sc_killcam.gd	71
 game/sc_module.gd	33
 game/sc_player.gd	37

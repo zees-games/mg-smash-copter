@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends GSGameHud
 
 const ScText := preload("sc_text.gd")
 
@@ -21,6 +21,9 @@ const LOW_CLOCK_SEC := 10.0
 ## The tilt bar's green, which the health bar shares: one "fine" colour on this HUD.
 const FINE_COLOUR := Color(0.45, 0.82, 0.48)
 
+## The [method changed] slot of the field line, formatted only when its numbers move.
+const FIELD_LINE := 0
+
 
 ## This game's accent over whichever theme the player picked in the menu (its highlight and
 ## the plates' edge). The plates, the words and their outline are the theme's, dark by default,
@@ -34,19 +37,9 @@ static func piece_theme() -> Theme:
 	return t
 
 
-## The Escape menu, whose theme this HUD follows (gs-menu's `follow_hud`): the menu sets the theme on the HUD's root now and at every change, and applies the player's HUD size.
-## Duck-typed and called by name, for a client shell older than gs-menu 7.
-var _menu: Object = null
+func _hud_theme() -> Theme:
+	return piece_theme()
 
-
-func follow_menu(menu: Object) -> void:
-	_menu = menu
-	_follow()
-
-
-func _follow() -> void:
-	if _root != null and _menu != null and _menu.has_method(&"follow_hud"):
-		_menu.call(&"follow_hud", _root, piece_theme())
 
 var game: ScGame = null
 var player: ScPlayer = null
@@ -71,27 +64,9 @@ var strip: GSScoreStrip = null
 var vitals: GSVitals = null
 var _field: Label = null
 var _special: Label = null
-var _shout: Label = null
 
-## What a player who is out is looking at, and the keys that change it. Empty while playing.
-var watching_label: Label = null
 var _tilt_back: ColorRect = null
 var _tilt_fill: ColorRect = null
-var _root: Control = null
-
-## Seconds left of the big shouted line in the middle of the screen.
-var _shout_for: float = 0.0
-
-## An administrator's `blind`, over the world and under the HUD's numbers.
-## Under the numbers, on purpose: a blind takes the game away, not the player's bearings, so it reads as "an admin did this" and not as a client that stopped drawing. But not under the tilt bar, which is the floor drawn as a number and would let a blinded player balance by instrument.
-## Black rather than white: full-brightness white can hurt in a dark room.
-var blind_overlay: ColorRect = null
-
-## Seconds a blind takes to come down and to lift. Short, so it is unmistakably on, and not
-## instant, so it reads as something done to the screen rather than a frame dropped.
-const BLIND_FADE_SEC := 0.25
-
-const BLIND_COLOUR := Color(0.01, 0.01, 0.015)
 
 
 func bind(p_game: ScGame, p_player: ScPlayer) -> void:
@@ -121,22 +96,10 @@ func follow_hands(hands: ZeeViewModel) -> void:
 
 
 func _build() -> void:
-	# A full-rect Control between the CanvasLayer and the labels: a CanvasLayer does not lay its children out, so anchors on a Label parented straight to it resolve against nothing and every label lands top-left on top of the others.
-	_root = Control.new()
-	_root.name = "Screen"
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
+	_build_screen()
 
 	# First, so every widget added below draws over it. Full rect on `_root`, which is full rect on a CanvasLayer, so the whole viewport with no safe-area inset leaving a frame of the world showing round the edge. See [member blind_overlay].
-	blind_overlay = ColorRect.new()
-	blind_overlay.name = "Blind"
-	blind_overlay.color = BLIND_COLOUR
-	blind_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	blind_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	blind_overlay.modulate.a = 0.0
-	blind_overlay.visible = false
-	_root.add_child(blind_overlay)
+	_build_blind()
 
 	# Above the blind, below every widget: through a scoped gun at full aim the scope is the view and the HUD reads over it.
 	scope = ZeeScopeOverlay.new()
@@ -234,27 +197,13 @@ func _build_bottom(size: int) -> void:
 	watching_label.add_theme_color_override("font_color", Color(0.80, 0.90, 1.0))
 
 
-
 ## The point being looked at, as a dot.
 func _build_crosshair() -> void:
 	# A dot rather than a cross. For the whole first half there is nothing to aim at, and in
 	# the second half every weapon in the pack has its own spread — so what a player needs is
 	# "the point I am looking at", which is one pixel.
-	var dot := GSCrosshair.new()
-	dot.name = "Crosshair"
-	dot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dot.length = 0.0
-	dot.base_gap = 0.0
-	dot.top_arm = false
-	dot.dynamic = false
-	dot.outline = false
-	dot.dot_radius = 3.0
-	dot.colour = Color(1.0, 1.0, 1.0, 0.75)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if GSAddonApi.build_level("gs_ui") >= 14:
-		dot.set(&"alive_source", func() -> bool: return player == null or player.is_alive())
-	_root.add_child(dot)
-	_aim_dot = dot
+	_aim_dot = dot_crosshair(func() -> bool: return player == null or player.is_alive())
+	_root.add_child(_aim_dot)
 
 
 ## Ammo counter, weapon icon and hit marker, bottom right.
@@ -310,34 +259,6 @@ func _build_tilt() -> void:
 	_root.add_child(_tilt_fill)
 
 
-func _label(size: int) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", size)
-	# An outline rather than a panel behind it. This HUD is drawn over a bright sky, a dark
-	# floor and a grey platform in the same frame; white is unreadable over one and black
-	# over another, and an outline is readable over all three and costs nothing.
-	label.add_theme_constant_override("outline_size", 6)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(label)
-	return label
-
-
-## The spectator line, or an empty string to take it away. See [ScSpectate.line_for].
-func set_watching(text: String) -> void:
-	if watching_label != null:
-		watching_label.text = text
-
-
-## One line in the middle of the screen, for a few seconds. What a special announces itself
-## with, and what a round ending says.
-func shout(text: String, seconds: float = 3.5) -> void:
-	if _shout == null:
-		return
-
-	_shout.text = text
-	_shout_for = seconds
-
-
 func _process(delta: float) -> void:
 	present_blind(delta)
 
@@ -360,30 +281,17 @@ func _process(delta: float) -> void:
 
 	_draw_ammo()
 
-	_field.text = ScText.t("hud.field", "{up} up   {left} left   {sides} sides", {
-		"up": game.standing_platforms(), "left": game.alive_count(), "sides": game.teams_alive(),
-	})
+	var up := game.standing_platforms()
+	var left_alive := game.alive_count()
+	var sides := game.teams_alive()
+	if changed(FIELD_LINE, (up * 1000 + left_alive) * 1000 + sides):
+		_field.text = ScText.t("hud.field", "{up} up   {left} left   {sides} sides", {
+			"up": up, "left": left_alive, "sides": sides,
+		})
 
 	_draw_tilt()
 
-	if _shout_for > 0.0:
-		_shout_for -= delta
-
-		if _shout_for <= 0.0:
-			_shout.text = ""
-
-
-## Fades [member blind_overlay] toward whether the followed player is blinded.
-## Read off [member player] rather than pushed, because the flag arrives in a snapshot on a client and is set directly offline; public so a check can step it.
-func present_blind(delta: float) -> void:
-	if blind_overlay == null:
-		return
-
-	var want := 1.0 if is_blind() else 0.0
-	blind_overlay.modulate.a = move_toward(
-		blind_overlay.modulate.a, want, maxf(delta, 0.0) / BLIND_FADE_SEC
-	)
-	blind_overlay.visible = blind_overlay.modulate.a > 0.0
+	tick_shout(delta)
 
 
 ## Whether the player this HUD follows is blinded.
