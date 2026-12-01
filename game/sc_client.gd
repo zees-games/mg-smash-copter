@@ -94,8 +94,14 @@ func _build_world(config: ScConfig, binder: GSGameConfigBinder) -> void:
 ## A field is built: held from the moment the old one starts to go, released once the new one
 ## stands ([signal ScGame.world_clearing], [signal ScGame.world_rebuilt]).
 func _hold_for_fields() -> void:
-	game.world_clearing.connect(func() -> void: gate.hold(&"map", "Loading the field"))
-	game.world_rebuilt.connect(func() -> void: gate.release(&"map"))
+	# The platform's map-change cover (gs-game API 61). A field is laid out in one frame, so
+	# nothing waits for the cover to be drawn; a refused change (sc_map_session.gd) fails before
+	# `world_clearing`, so there is no cover to take down then.
+	game.world_clearing.connect(
+		func() -> void:
+			await platform.begin_map_change("Loading the field")
+	)
+	game.world_rebuilt.connect(func() -> void: platform.end_map_change())
 	game.hold_clock = _covered
 
 
