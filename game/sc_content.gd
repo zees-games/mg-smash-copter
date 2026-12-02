@@ -28,6 +28,12 @@ const BOULDER := &"boulder"
 const CONTAINER := &"container"
 const SLAB := &"slab"
 
+## Every prop and vehicle scene a field spawns, for the first-spawn prewarm ([method GSGameScenePrewarm.start]).
+static func spawn_scenes() -> PackedStringArray:
+	return PackedStringArray([  # perf-lint: allow alloc once at load
+		CRATE_SCENE, TYRE_SCENE, CONE_SCENE, BARREL_SCENE, BOULDER_SCENE, CONTAINER_SCENE, SLAB_SCENE, MONOLITH_SCENE, COPTER_SCENE])
+
+
 ## What breakable props shatter into, by gs-fx material name; the wire carries the index. A barrel is absent: its end is the blast.
 const BREAK_MATERIALS: Array[String] = ["wood", "plastic"]
 

@@ -4,6 +4,8 @@ extends "sc_client_flashlight.gd"
 ##
 ## One client for both: offline is the same world class with `authoritative` true, and the whole difference is [ScNetBridge], so there is no second game to keep in step. Which half runs depends on a [GSClientLink] published under `gs_client_link` before the scene loads (`--offline` forces offline). First or third person is camera only, since the simulation is first-person and predictable in both.
 
+const ScContent := preload("sc_content.gd")
+
 
 func _ready() -> void:
 	# First, before anything is drawn: the platform raises the loading cover (held until the
@@ -49,6 +51,8 @@ func _ready() -> void:
 	_build_chat()
 	_build_audio()
 	_build_fx()
+	# The first crate held a frame 165 ms (its scene and shaders, then its wood burst): loaded and drawn under the cover instead.
+	var _warming := GSGameScenePrewarm.start(platform, ScContent.spawn_scenes(), fx.break_fx.warm_items(PackedStringArray(ScContent.BREAK_MATERIALS)))
 	_build_settings()
 	_build_killcam()
 
