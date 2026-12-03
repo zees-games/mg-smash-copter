@@ -42,33 +42,41 @@ func build_toys() -> void:
 		var off := Vector3(deck.half * 0.45, 0.0, -deck.half * 0.45).rotated(Vector3.UP, float(index) * PI * 0.5)
 		var at := deck.centre + off
 		placements.append({"toy": "beach_ball", "at": [at.x, at.y, at.z]})
-	toys = GSPropBodyBox.new()
-	toys.name = "Toys"
-	toys.authoritative = authoritative
-	toys.rules = toy_rules
+	if toys == null:
+		toys = _make_toy_box()
 	toys.gravity = config.gravity
-	toys.kill_y = -20.0
-	if physics != null:
-		toys.loose_layer = physics.layer_mask(&"toy")
-		toys.loose_mask = physics.collision_mask(&"toy")
-		toys.solid_layer = physics.layer_mask(&"prop")
-		toys.solid_mask = physics.collision_mask(&"prop")
-		toys.footprint_layer = physics.layer_mask(&"footprint")
-		toys.aim_mask = physics.layer_mask(&"world") | physics.layer_mask(&"toy")
-	add_child(toys)
 	var built := toys.build(placements)
 	if not built.ok:
 		GSLog.warn(CHANNEL, "the field's toys would not build", {"why": built.error.message})
-	var _sounds := toys.sound.connect(func(id: StringName, at: Vector3, strength: float) -> void: toy_sound.emit(id, at, strength))
 
 
+## The box kept for every field after the first: with [member GSPropBodyBox.reuse_toys] a ball moves to its
+## new deck instead of a new body entering the physics space at round start (mg-smash-copter-3).
+func _make_toy_box() -> GSPropBodyBox:
+	var box := GSPropBodyBox.new()
+	box.name = "Toys"
+	box.authoritative = authoritative
+	box.rules = toy_rules
+	box.kill_y = -20.0
+	box.reuse_toys = true
+	if physics != null:
+		box.loose_layer = physics.layer_mask(&"toy")
+		box.loose_mask = physics.collision_mask(&"toy")
+		box.solid_layer = physics.layer_mask(&"prop")
+		box.solid_mask = physics.collision_mask(&"prop")
+		box.footprint_layer = physics.layer_mask(&"footprint")
+		box.aim_mask = physics.layer_mask(&"world") | physics.layer_mask(&"toy")
+	add_child(box)
+	var _sounds := box.sound.connect(func(id: StringName, at: Vector3, strength: float) -> void: toy_sound.emit(id, at, strength))
+	return box
+
+
+## The old field's toys are about to be rebuilt: the bridge releases their entities (or unpairs its mirrors)
+## now. The box and its toys stay until [method build_toys] moves them home or frees them.
 func clear_toys() -> void:
 	if toys == null:
 		return
 	toys_clearing.emit()
-	remove_child(toys)
-	toys.queue_free()
-	toys = null
 
 
 ## A toy made a sound, on whichever end draws it.

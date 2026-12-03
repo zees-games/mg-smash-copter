@@ -180,7 +180,7 @@ var ads_rules: ZeeAdsRules = ZeeAdsRules.load_config()
 
 ## The field's toys (gs-props' [GSPropBodyBox]): a beach ball on every platform, which rides a leaning deck,
 ## rolls off it at the edge, and is knocked flying by what the cannon throws. Placed from the layout on both
-## ends, in deck order (see [method build_toys]). Null between fields.
+## ends, in deck order (see [method build_toys]). Null until the first field, then kept: its toys move between fields.
 var toys: GSPropBodyBox = null
 
 ## The field's toys are about to go, on both ends: what the bridge releases their entities on.
