@@ -152,11 +152,11 @@ func _step_falling(index: int, deck: Deck, delta: float) -> void:
 
 	if deck.body != null and is_instance_valid(deck.body):
 		_by_body.erase(deck.body.get_instance_id())
-		deck.body.queue_free()
+		_park_deck(deck.body, deck.is_tower)
 		deck.body = null
 
 	if config.pillar_falls_with_platform and deck.pillar != null:
-		deck.pillar.queue_free()
+		_park_pillar(deck.pillar)
 		deck.pillar = null
 
 	removed.emit(index)
@@ -350,7 +350,7 @@ func adopt(index: int, lean: Vector2, sink: float, state: int) -> void:
 			_by_body.erase(deck.body.get_instance_id())
 
 		if state == State.GONE and deck.body != null and is_instance_valid(deck.body):
-			deck.body.queue_free()
+			_park_deck(deck.body, deck.is_tower)
 			deck.body = null
 
 	_draw(deck)

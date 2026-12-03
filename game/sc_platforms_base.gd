@@ -188,3 +188,62 @@ var _rows: int = 0
 ## `(kind, level)` of every non-bridge cell, so a bridge can be sized and set at the height
 ## of the two pieces it joins.
 var _cell_info: Dictionary = {}
+
+## Deck bodies and pillars kept across rounds, out of the tree: a round's rebuild takes one, resizes its shape and
+## re-adds it rather than making a new physics body, collider and mesh for every deck (most of the round-start
+## frame). A fallen deck is parked here too, so a round that drops the whole field still rebuilds from spares.
+## Towers apart, because a tower carries its rail.
+var _spare_decks: Array[AnimatableBody3D] = []
+var _spare_towers: Array[AnimatableBody3D] = []
+var _spare_pillars: Array[StaticBody3D] = []
+
+## The children a deck or pillar is built with. Anything else on a parked body (a net bridge's behaviour and
+## identity) belonged to its round and leaves with it.
+const BODY_PARTS := ["Collision", "Mesh", "Rim0", "Rim1", "Rim2", "Rim3", "Rail"]
+
+
+## Takes a deck body out of the field and keeps it for the next build.
+func _park_deck(body: AnimatableBody3D, is_tower: bool) -> void:
+	if not _park(body):
+		return
+
+	if is_tower:
+		_spare_towers.append(body)
+	else:
+		_spare_decks.append(body)
+
+
+## Takes a pillar out of the field and keeps it for the next build.
+func _park_pillar(body: StaticBody3D) -> void:
+	if _park(body):
+		_spare_pillars.append(body)
+
+
+## Out of the tree now (two fields at one height for a frame would let a body land on the old one); what others hung
+## on it is freed deferred, as a whole body was, because this can run inside the netcode's loop over entities.
+func _park(body: Node3D) -> bool:
+	if body == null or not is_instance_valid(body) or body.is_queued_for_deletion():
+		return false
+
+	for child in body.get_children():
+		if not BODY_PARTS.has(String(child.name)):
+			body.remove_child(child)
+			child.queue_free()
+
+	var parent := body.get_parent()
+
+	if parent != null:
+		parent.remove_child(body)
+
+	return true
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+
+	for spares: Array in [_spare_decks, _spare_towers, _spare_pillars]:
+		for body: Node in spares:
+			if is_instance_valid(body):
+				body.free()
+		spares.clear()

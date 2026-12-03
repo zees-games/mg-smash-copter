@@ -154,7 +154,16 @@ func cells() -> Array[Vector3i]:
 ## Everything a previous [method build] put here.
 ##
 ## Removed from the tree at once (two fields at one height for the frame would let a spawned body land on the old one) and freed deferred, because a round ends inside the netcode's loop over entities and an immediate `free()` pulls them out from under `GSNetManager.server_tick`.
+##
+## Deck bodies and pillars are parked for the next build rather than freed (see [member _spare_decks]).
 func clear() -> void:
+	for deck in decks:
+		if deck.body != null and is_instance_valid(deck.body) and deck.body.get_parent() == self:
+			_park_deck(deck.body, deck.is_tower)
+
+		if deck.pillar != null and is_instance_valid(deck.pillar) and deck.pillar.get_parent() == self:
+			_park_pillar(deck.pillar)
+
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -227,35 +236,28 @@ func _build_deck(
 	deck.half = maxf(size.x, size.z) * 0.5
 	deck.health = 1.0
 
-	var body := AnimatableBody3D.new()
+	var body := _deck_body(is_tower)
 	body.name = "Deck_%d_%d%s" % [column, row, "_bridge" if is_bridge else ""]
-	body.position = deck.centre
-		# On: it is what carries a crate, since otherwise resting bodies are left in mid-air. Players are carried by [method lift_at]; a swept capsule is not a physics body.
-	body.sync_to_physics = true
+	body.transform = Transform3D(Basis.IDENTITY, deck.centre)
 
-	var collider := CollisionShape3D.new()
-	collider.name = "Collision"
-	var shape := BoxShape3D.new()
-	shape.size = size
-	collider.shape = shape
+	var collider := body.get_node(^"Collision") as CollisionShape3D
+	(collider.shape as BoxShape3D).size = size
+	collider.disabled = false
 	deck.footprint = Vector2(size.x, size.z) * 0.5
 	# Hung below the pivot, so the pivot is the SURFACE rather than the middle of the
 	# slab. Every offset in this file is measured on the plane a player stands on, and a
 	# pivot in the middle of a 0.6 m slab would put every one of them 30 cm out.
 	collider.position = Vector3(0.0, -size.y * 0.5, 0.0)
-	body.add_child(collider)
 
-	var mesh := MeshInstance3D.new()
-	mesh.name = "Mesh"
+	var mesh := body.get_node(^"Mesh") as MeshInstance3D
 	mesh.mesh = _box_mesh(size)
 	mesh.position = collider.position
 	mesh.material_override = ScTextures.surface(ScTextures.Role.DECK)
-	body.add_child(mesh)
 
 	_build_rim(body, size)
 
 	if is_tower:
-		_build_rail(body, size)
+		_reset_rail(body, size)
 
 	_classify(body, &"world")
 	add_child(body)
@@ -269,6 +271,44 @@ func _build_deck(
 
 	decks.append(deck)
 	_by_body[body.get_instance_id()] = decks.size() - 1
+
+
+## A deck body from the spares, or a new one: a collider with its own box and a mesh, sized by the caller.
+func _deck_body(is_tower: bool) -> AnimatableBody3D:
+	var spares := _spare_towers if is_tower else _spare_decks
+
+	if not spares.is_empty():
+		return spares.pop_back()
+
+	var body := AnimatableBody3D.new()
+	# On: it is what carries a crate, since otherwise resting bodies are left in mid-air. Players are carried by [method lift_at]; a swept capsule is not a physics body.
+	body.sync_to_physics = true
+
+	var collider := CollisionShape3D.new()
+	collider.name = "Collision"
+	collider.shape = BoxShape3D.new()
+	body.add_child(collider)
+
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Mesh"
+	body.add_child(mesh)
+	return body
+
+
+## A tower's rail for a deck of [param size]: a kept one with every piece back up, or a new one when the size moved.
+func _reset_rail(body: AnimatableBody3D, size: Vector3) -> void:
+	var rail := body.get_node_or_null(^"Rail")
+
+	if rail != null and is_equal_approx(float(rail.get_meta(&"rail_size", -1.0)), size.x):
+		for piece: Node3D in rail.get_children():
+			piece.visible = true
+		return
+
+	if rail != null:
+		body.remove_child(rail)
+		rail.queue_free()
+
+	_build_rail(body, size)
 
 
 ## Kenney's survival-kit fence round a tower's edge, so the high ground reads as a lookout.
@@ -287,6 +327,7 @@ func _build_rail(body: AnimatableBody3D, size: Vector3) -> void:
 	var count := maxi(int(floor(size.x / step)), 1)
 	var rail := Node3D.new()
 	rail.name = "Rail"
+	rail.set_meta(&"rail_size", size.x)
 	body.add_child(rail)
 
 	for side in range(4):
@@ -342,9 +383,9 @@ func _open_rail(deck: Deck, side: int, x: float, half_width: float) -> void:
 
 		var at := deck.centre.x + sign * float(piece.get_meta(&"rail_along", 0.0))
 
+		# Hidden, not freed: the deck is kept for later rounds, which put the piece back up.
 		if absf(at - x) - reach < half_width:
-			rail.remove_child(piece)
-			piece.queue_free()
+			(piece as Node3D).visible = false
 
 
 ## How many rail pieces tower [param index] still has on [param side]; -1 for no rail.
@@ -361,11 +402,14 @@ func rail_pieces(index: int, side: int) -> int:
 
 	var count := 0
 
-	for piece in rail.get_children():
-		if int(piece.get_meta(&"rail_side", -1)) == side:
+	for piece: Node3D in rail.get_children():
+		if piece.visible and int(piece.get_meta(&"rail_side", -1)) == side:
 			count += 1
 
 	return count
+
+
+const RIM_NAMES: Array[NodePath] = [^"Rim0", ^"Rim1", ^"Rim2", ^"Rim3"]
 
 
 ## A coloured band around a platform's edge, so a player can see where it stops.
@@ -386,8 +430,13 @@ func _build_rim(body: AnimatableBody3D, size: Vector3) -> void:
 
 	for i in range(edges.size()):
 		var along_x := i >= 2
-		var mesh := MeshInstance3D.new()
-		mesh.name = "Rim%d" % i
+		var mesh := body.get_node_or_null(RIM_NAMES[i]) as MeshInstance3D
+
+		if mesh == null:
+			mesh = MeshInstance3D.new()
+			mesh.name = "Rim%d" % i
+			body.add_child(mesh)
+
 		mesh.mesh = _box_mesh(Vector3(
 			band if along_x else size.x,
 			0.06,
@@ -395,7 +444,6 @@ func _build_rim(body: AnimatableBody3D, size: Vector3) -> void:
 		))
 		mesh.position = edges[i] + Vector3(0.0, lift, 0.0)
 		mesh.material_override = material
-		body.add_child(mesh)
 
 
 ## The single column, which is the whole reason the platform above it is unstable.
@@ -404,24 +452,32 @@ func _build_rim(body: AnimatableBody3D, size: Vector3) -> void:
 func _build_pillar(at: Vector3) -> StaticBody3D:
 	var height := at.y - config.platform_thickness
 
-	var body := StaticBody3D.new()
-	body.name = "Pillar"
-	body.position = Vector3(at.x, at.y - config.platform_thickness - height * 0.5, at.z)
+	var body: StaticBody3D = _spare_pillars.pop_back() if not _spare_pillars.is_empty() else null
 
-	var shape := CylinderShape3D.new()
+	if body == null:
+		body = StaticBody3D.new()
+		var made := CollisionShape3D.new()
+		made.name = "Collision"
+		made.shape = CylinderShape3D.new()
+		body.add_child(made)
+		var drawn := MeshInstance3D.new()
+		drawn.name = "Mesh"
+		body.add_child(drawn)
+
+	body.name = "Pillar"
+	body.transform = Transform3D(
+		Basis.IDENTITY, Vector3(at.x, at.y - config.platform_thickness - height * 0.5, at.z)
+	)
+
+	var collider := body.get_node(^"Collision") as CollisionShape3D
+	var shape := collider.shape as CylinderShape3D
 	shape.radius = config.pillar_radius
 	shape.height = height
+	collider.disabled = false
 
-	var collider := CollisionShape3D.new()
-	collider.name = "Collision"
-	collider.shape = shape
-	body.add_child(collider)
-
-	var mesh := MeshInstance3D.new()
-	mesh.name = "Mesh"
+	var mesh := body.get_node(^"Mesh") as MeshInstance3D
 	mesh.mesh = _column_mesh(config.pillar_radius, height)
 	mesh.material_override = ScTextures.surface(ScTextures.Role.PILLAR)
-	body.add_child(mesh)
 
 	# Its own layer, which a person does not collide with: see `ScGame._build_physics`.
 	_classify(body, &"pillar")
