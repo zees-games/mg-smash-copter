@@ -15,6 +15,13 @@ const RAIL_SCALE := 3.0
 const RAIL_SIDE_PLUS_Z := 0
 const RAIL_SIDE_MINUS_Z := 2
 
+## Look-only resources kept across rounds and shared by every deck that needs the same one, so a round's rebuild makes
+## nodes, not hundreds of fresh meshes and rail materials (each one also a fresh item for the load gate's re-warm).
+## Nothing edits a mesh or material after it is built; colliders stay per body.
+var _box_meshes := {}  # Vector3 size -> BoxMesh
+var _column_meshes := {}  # Vector2(radius, height) -> CylinderMesh
+var _rail_paint := {}  # GLB material -> its atlas-painted copy
+
 
 func _ready() -> void:
 	if config == null:
@@ -240,9 +247,7 @@ func _build_deck(
 
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Mesh"
-	var box := BoxMesh.new()
-	box.size = size
-	mesh.mesh = box
+	mesh.mesh = _box_mesh(size)
 	mesh.position = collider.position
 	mesh.material_override = ScTextures.surface(ScTextures.Role.DECK)
 	body.add_child(mesh)
@@ -307,8 +312,11 @@ func _build_rail(body: AnimatableBody3D, size: Vector3) -> void:
 					var material := mesh.get_active_material(0) as BaseMaterial3D
 
 					if material != null and material.albedo_texture == null:
-						var fixed: BaseMaterial3D = material.duplicate()
-						fixed.albedo_texture = atlas
+						var fixed: BaseMaterial3D = _rail_paint.get(material)
+						if fixed == null or fixed.albedo_texture != atlas:
+							fixed = material.duplicate()
+							fixed.albedo_texture = atlas
+							_rail_paint[material] = fixed
 						mesh.set_surface_override_material(0, fixed)
 
 
@@ -380,13 +388,11 @@ func _build_rim(body: AnimatableBody3D, size: Vector3) -> void:
 		var along_x := i >= 2
 		var mesh := MeshInstance3D.new()
 		mesh.name = "Rim%d" % i
-		var box := BoxMesh.new()
-		box.size = Vector3(
+		mesh.mesh = _box_mesh(Vector3(
 			band if along_x else size.x,
 			0.06,
 			size.z if along_x else band
-		)
-		mesh.mesh = box
+		))
 		mesh.position = edges[i] + Vector3(0.0, lift, 0.0)
 		mesh.material_override = material
 		body.add_child(mesh)
@@ -411,15 +417,9 @@ func _build_pillar(at: Vector3) -> StaticBody3D:
 	collider.shape = shape
 	body.add_child(collider)
 
-	var column := CylinderMesh.new()
-	column.top_radius = config.pillar_radius
-	column.bottom_radius = config.pillar_radius
-	column.height = height
-	column.radial_segments = 12
-
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Mesh"
-	mesh.mesh = column
+	mesh.mesh = _column_mesh(config.pillar_radius, height)
 	mesh.material_override = ScTextures.surface(ScTextures.Role.PILLAR)
 	body.add_child(mesh)
 
@@ -533,3 +533,27 @@ func is_on(index: int, at: Vector3, reach: float = 1.4) -> bool:
 
 	var surface := _surface_y_of(deck, at.x, at.z)
 	return at.y >= surface - 0.6 and at.y <= surface + reach
+
+
+## The shared box mesh of [param size]; see [member _box_meshes].
+func _box_mesh(size: Vector3) -> BoxMesh:
+	var box: BoxMesh = _box_meshes.get(size)
+	if box == null:
+		box = BoxMesh.new()
+		box.size = size
+		_box_meshes[size] = box
+	return box
+
+
+## The shared 12-sided pillar mesh of [param radius] and [param height]; see [member _box_meshes].
+func _column_mesh(radius: float, height: float) -> CylinderMesh:
+	var key := Vector2(radius, height)
+	var column: CylinderMesh = _column_meshes.get(key)
+	if column == null:
+		column = CylinderMesh.new()
+		column.top_radius = radius
+		column.bottom_radius = radius
+		column.height = height
+		column.radial_segments = 12
+		_column_meshes[key] = column
+	return column

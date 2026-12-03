@@ -172,7 +172,6 @@ game/sc_client_spectate.gd::_watched_through_eyes::alloc	1
 game/sc_client_spectate.gd::describe::untyped_array	1
 game/sc_client_spectate.gd::new_chat::alloc	6
 game/sc_client_view.gd::_arm_locally::alloc	1
-game/sc_client_view.gd::_give_dealt::alloc	1
 game/sc_client_view.gd::_give_locally::alloc	1
 game/sc_client_view.gd::_other_players::alloc	1
 game/sc_client_view.gd::_other_players::untyped_array	2
@@ -191,9 +190,6 @@ game/sc_copter.gd::_apply_levelling::alloc	1
 game/sc_copter.gd::_apply_lift::alloc	1
 game/sc_copter.gd::_apply_lift::string_build	1
 game/sc_copter.gd::describe::untyped_array	1
-game/sc_figure.gd::describe::untyped_array	1
-game/sc_figure.gd::hold::dynamic_call	1
-game/sc_figure.gd::set_motion::untyped_array	1
 game/sc_fx.gd::describe::untyped_array	1
 game/sc_game.gd::_step::dynamic_call	1
 game/sc_game.gd::_step_bodies_only::dynamic_call	1
@@ -247,7 +243,6 @@ game/sc_game_world.gd::_watch_props::alloc	1
 game/sc_game_world.gd::_watch_props::untyped_array	1
 game/sc_hud.gd::_draw_ammo::dynamic_call	1
 game/sc_hud.gd::_draw_tilt::untyped_var	1
-game/sc_hud.gd::_follow::dynamic_call	2
 game/sc_hud.gd::_process::alloc	1
 game/sc_killcam.gd::<members>::untyped_array	3
 game/sc_killcam.gd::_apply::alloc	1
