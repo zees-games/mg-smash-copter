@@ -469,6 +469,7 @@ func _build_settings() -> void:
 		# The HUD in the menu's theme and at the player's HUD size, live.
 		if hud != null:
 			hud.follow_menu(settings.menu)
+		_wire_map_import()
 		board = platform.board as GSMenuScoreboard
 		_dress_board()
 
@@ -728,3 +729,16 @@ func _present_effects(delta: float) -> void:
 ## Whether the camera is this player's own eye (first person, not watching anybody).
 func _eye_is_ours() -> bool:
 	return not third_person and not is_spectating()
+
+
+## Maps from the player's own disk (gs-map's GSMapImport, API 52): a folder or .zip dropped on the window, and the
+## "Import a map" row in the settings menu's General page.
+var map_import: GSMapImport = null
+
+
+func _wire_map_import() -> void:
+	if map_import != null:
+		return
+	map_import = GSMapImport.install(self)
+	if settings != null and settings.menu != null:
+		GSMapImport.add_menu_row(settings.menu, map_import)
