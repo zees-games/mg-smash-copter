@@ -352,6 +352,9 @@ func _bind_config(world: ScGame) -> GSResult:
 	workbench.lazy_panel = true
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"
+	workbench.restart_round_fn = func(_args: Variant) -> GSResult:
+		world.start()
+		return GSResult.success("round restarted")
 	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:
 		return server != null and server.admins != null and actor is String \
 			and bool(server.admins.uid_has_permission(actor, flag))
