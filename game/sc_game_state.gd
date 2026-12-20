@@ -10,6 +10,7 @@ const ScFlashlight := preload("sc_flashlight.gd")
 const ScLayouts := preload("sc_layouts.gd")
 const ScPlatforms := preload("sc_platforms.gd")
 const ScPlayer := preload("sc_player.gd")
+const ScSpawnEdit := preload("sc_spawn_edit.gd")
 const ScProgress := preload("sc_progress.gd")
 const ScSpecials := preload("sc_specials.gd")
 const ScSpectate := preload("sc_spectate.gd")
@@ -151,6 +152,8 @@ var block_rules: Object = null
 @export var register_service: bool = true
 
 var arena: ScArena = null
+## F9 spawn editing over the showdown corners ([ScSpawnEdit]); made when the first workbench wires it.
+var spawn_model: GSGameMapEditSpawns = null
 var platforms: ScPlatforms = null
 var cannon: ScCannon = null
 var props: GSPropSpawner = null

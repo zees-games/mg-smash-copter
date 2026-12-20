@@ -366,7 +366,7 @@ func _bind_config(world: ScGame) -> GSResult:
 	var ambient_set := GSGameWorkbench.cvar_set(console, ScAmbience.cvar_types(), AMBIENT_KIND)
 	if ambient_set != null:
 		workbench.add_set(ambient_set, "Ambience (sc_ambient*)")
-	add_child(workbench)
+	world.ScSpawnEdit.wire(world, workbench, self, false)
 	var started := workbench.start(world.ensure_runtime())
 	# Off until the owner sets sv_workbench_remote 1; then flagged admins edit from a client.
 	if started.ok and net != null:

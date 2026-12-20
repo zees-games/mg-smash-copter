@@ -533,10 +533,8 @@ func _begin_handover() -> void:
 				if aboard != null:
 					var _out := ride.exit(aboard, player.player_id, true)
 
-			player.place_at(
-				arena.showdown_spawn(team - 1, config.team_count, seat, roster.size()),
-				arena.showdown_yaw(team - 1, config.team_count)
-			)
+			var spot := ScSpawnEdit.make_spot(self, team - 1, seat, roster.size())
+			player.place_at(spot[0], spot[1])
 
 			if player.health != null:
 				player.health.invulnerable = true
