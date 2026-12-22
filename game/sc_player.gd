@@ -645,10 +645,10 @@ func _rig() -> ZeeWeaponRig:
 func _atlas() -> String:
 	var index := ScAvatars.skin_index(avatar)
 
-	if index < 0 or index >= ScFigure.ATLASES.size():
+	if index < 0:
 		index = ScAvatars.stock_index(player_id)
 
-	return str(ScFigure.ATLASES[index])
+	return ScAvatars.SKIN_ATLASES[index]
 
 
 func describe() -> Dictionary:

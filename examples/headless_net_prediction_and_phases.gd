@@ -170,9 +170,9 @@ func _test_who_somebody_is_crosses() -> void:
 	_section("who somebody is crosses, and is what is drawn")
 
 	_check(
-		ScAvatars.SKINS.size() == ScFigure.ATLASES.size(),
+		ScAvatars.SKINS.size() == ScAvatars.SKIN_ATLASES.size() and ScAvatars.SKIN_ATLASES.slice(0, ScAvatars.STOCK_COUNT) == ScFigure.ATLASES,
 		"there is one skin per atlas, so a skin index is an atlas index",
-		"%d skins, %d atlases" % [ScAvatars.SKINS.size(), ScFigure.ATLASES.size()]
+		"%d skins, %d atlases" % [ScAvatars.SKINS.size(), ScAvatars.SKIN_ATLASES.size()]
 	)
 
 	# What the module hands the bridge: the platform's answer. A fixed face here, chosen to
@@ -209,7 +209,7 @@ func _test_who_somebody_is_crosses() -> void:
 		"a player seated with a face arrives wearing it"
 	)
 	_check(
-		theirs.figure != null and theirs.figure.atlas == str(ScFigure.ATLASES[chosen]),
+		theirs.figure != null and theirs.figure.atlas == str(ScAvatars.SKIN_ATLASES[chosen]),
 		"and is drawn in it, not in the one their id hashes to",
 		theirs.figure.atlas.get_file() if theirs.figure != null else "no figure"
 	)
@@ -237,7 +237,7 @@ func _test_who_somebody_is_crosses() -> void:
 	)
 	_check(
 		other != null and other.figure != null
-			and other.figure.atlas == str(ScFigure.ATLASES[later]),
+			and other.figure.atlas == str(ScAvatars.SKIN_ATLASES[later]),
 		"and a new face is drawn the frame after, without them rejoining",
 		other.figure.atlas.get_file() if other != null and other.figure != null else "-"
 	)
@@ -252,7 +252,7 @@ func _test_who_somebody_is_crosses() -> void:
 	_check(
 		other != null and other.display_name == "Beatrix" and other.figure != null
 			and other.figure.atlas
-				== str(ScFigure.ATLASES[ScAvatars.stock_index(other_key)]),
+				== str(ScAvatars.SKIN_ATLASES[ScAvatars.stock_index(other_key)]),
 		"a face from another game's schema is the stock person, and the name is kept",
 		other.figure.atlas.get_file() if other != null and other.figure != null else "-"
 	)
