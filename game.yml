@@ -27,7 +27,8 @@ module: game/sc_module.gd
 
 cvars:
   sc_teams: "2"
-  stats_report: "0"
+  # 1 files the players' stats with the backbone using the server's own ticket; 0 keeps them here.
+  stats_report: "1"
   sc_survival_seconds: "120"
   sc_showdown_seconds: "90"
   sc_bots: "1"

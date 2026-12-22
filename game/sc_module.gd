@@ -713,10 +713,21 @@ func _wire_armed(world: ScGame) -> void:
 	)
 
 
+## One `round_played` app points event per seated player; nothing without a points config or platform key.
+func _report_round_points(_number: int, _winner: int, _outcome: int) -> void:
+	if not has_method(&"report_points"):
+		return
+	for userid: int in roster.joined:
+		var _r: Variant = call(&"report_points", roster.session_of(userid), "round_played")
+
+
 ## An achievement is told to the one person who earned it.
 ##
 ## As a notice, which a client already draws in chat, rather than a new event kind; stand-ins never earn one ([ScProgress] does not count them).
 func _wire_progress(world: ScGame) -> void:
+	if world.match_node != null:
+		var _points := world.match_node.round_ended.connect(_report_round_points)
+
 	if bridge == null:
 		return
 

@@ -18,7 +18,7 @@ const ScTestPorts := preload("test_ports.gd")
 ## No socket opens to a client except the still-loading section.
 
 const SECTIONS := 17
-const CHECKS := 180
+const CHECKS := 181
 
 ## Everything this run writes, deleted on the way in and out: a suite that writes to `user://` makes its result depend on the last run (`docs/testing.md`).
 const SERVER_DIR := "user://sc_dedicated"
@@ -191,6 +191,8 @@ func _test_the_module_loads() -> void:
 	)
 
 	var module := _module()
+	_check(game != null and game.match_node.round_ended.get_connections().any(func(c: Dictionary) -> bool: return (c["callable"] as Callable).get_method() == &"_report_round_points"),
+		"a round's end reports the players' app points")
 	_check(game != null and game.progress != null and game.progress.durable_key_fn.is_valid(),
 		"progress is filed under gs-game's stable stats key")
 	_check(module != null, "and the host has it under its name")
@@ -310,15 +312,16 @@ func _test_a_module_reload() -> void:
 	_finished()
 
 
-## The family cvar `stats_report` is registered, off, and turning it on makes the tracker report.
+## The family cvar `stats_report` is registered, on, and turning it on makes the tracker report.
 func _test_stats_report() -> void:
 	var cv: GSConVar = server.console.find_cvar("stats_report")
 	var progress = game.progress if game != null else null
-	_check(cv != null and cv.get_string() == "0", "stats_report is registered and off by default")
+	_check(cv != null and cv.get_string() == "1", "stats_report is registered and on by default")
 	_check(progress != null and progress.stats != null and not progress.stats.report_to_backbone,
 		"and the tracker does not report at boot")
 	if cv == null or progress == null:
 		return
+	var _zero := cv.set_value("0")
 	var _on := cv.set_value("1")
 	_check(not progress.stats.report_to_backbone, "on with no backbone client stays off, not a crash")
 
