@@ -23,7 +23,7 @@ func _ready() -> void:
 	# [b]zee-gs-weapons' art is this game's copy of it, wherever this game is mounted.[/b]
 	# `ZeeWeaponArtTable` names `res://assets/…`, which a delivered pack lacks: guns and arms
 	# would load invisible.
-	ZeeModelCache.set_asset_root(ScPaths.root())
+	ZeeModelCache.set_asset_root(ScPaths.art_root())
 
 	var config := ScConfig.new()
 
