@@ -1,0 +1,46 @@
+{
+	"format": "gs-leaderboard-defs",
+	"version": 1,
+	"boards": [
+		{
+			"key": "sc.rounds_won",
+			"scope": {},
+			"name": "Most rounds won",
+			"description": "Rounds won in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "rounds",
+			"visible": true
+		},
+		{
+			"key": "sc.rounds_survived",
+			"scope": {},
+			"name": "Hard to hit",
+			"description": "Rounds survived in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "rounds",
+			"visible": true
+		},
+		{
+			"key": "sc.showdown_wins",
+			"scope": {},
+			"name": "Showdown champion",
+			"description": "Showdowns won in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "rounds",
+			"visible": true
+		},
+		{
+			"key": "sc.showdown_kills",
+			"scope": {},
+			"name": "Showdown knockouts",
+			"description": "Showdown kills in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "kills",
+			"visible": true
+		}
+	]
+}
