@@ -345,6 +345,16 @@ func layout_rows() -> Array:
 	return out
 
 
+## The workbench's Match page (GSGameWorkbench): the layouts this server plays.
+func workbench_maps() -> Dictionary:  # perf-lint: allow untyped_array read when the panel opens
+	var ids: Array = ScLayouts.allowed(config).map(func(l: ScLayouts.Layout) -> String: return String(l.id))  # perf-lint: allow untyped_array read when the panel opens
+	return {"maps": ids, "current": String(layout.id) if layout != null else ""}
+
+
+func workbench_change_map(id: String) -> GSResult:
+	return change_layout_now(StringName(id))
+
+
 ## The map menu's change: [param id] now, not after this round. The next layout is set and a
 ## fresh round begins on it (gs-match's `begin_round_now`: the round called off has no
 ## winner); with no match running the field is simply laid out again. Authority only.
