@@ -1,6 +1,7 @@
 extends Node
 
 const ScAmbience := preload("sc_ambience.gd")
+const ScNative := preload("sc_native.gd")
 const ScPaths := preload("sc_paths.gd")
 const ScPlatforms := preload("sc_platforms.gd")
 
@@ -14,6 +15,9 @@ const CHANNEL := "sc.audio"
 ## mounts this game somewhere other than `res://`, and a path that did not follow it would
 ## be a path the stand-in always answers for.
 static var SOUND_DIR := ScPaths.rebase("res://audio")
+
+## What each native loop here stands in for.
+const CREAK_HOOKS: PackedStringArray = ["present"]
 
 
 ## The cannon firing. From the middle of the map, heard everywhere.
@@ -78,6 +82,7 @@ var muzzle := Vector3.INF
 
 ## deck index -> true while that platform has creaked and not yet settled back.
 var _creaking: Dictionary = {}
+var _native := ScNative.new("sc_audio.gd")
 
 
 
@@ -442,6 +447,13 @@ func deny() -> bool:
 func present(platforms: ScPlatforms, collapse_lean: float) -> int:
 	if platforms == null or collapse_lean <= 0.0:
 		return 0
+
+	var sim := _native.of(self, &"creaks", CREAK_HOOKS) if platforms.has_stock_decks() else null
+	if sim != null:
+		var sounding: PackedInt32Array = sim.call(&"creaks", platforms.decks, _creaking, collapse_lean, CREAK_AT, CREAK_CLEARS_AT)  # perf-lint: allow all one call a frame
+		for index in sounding:
+			var _played := _at(PLATFORM_CREAK, platforms.decks[index].centre)
+		return sounding.size()
 
 	var creaked := 0
 

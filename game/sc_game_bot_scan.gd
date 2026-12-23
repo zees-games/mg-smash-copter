@@ -26,6 +26,9 @@ var _scan_goals := PackedVector3Array()
 ## Two per stand-in: its SCAN_ flags, and its nearest enemy's row in [member _scan_living] or -1.
 var _scan_facts := PackedInt32Array()
 
+## What each native loop here stands in for.
+const LIVING_HOOKS: PackedStringArray = ["_is_driven"]
+
 
 ## Whether [method _drive_bots] drives this one.
 func _is_driven(player: ScPlayer) -> bool:
@@ -39,21 +42,10 @@ func _scan_bots() -> bool:
 	var showdown := phase == Phase.SHOWDOWN
 	if showdown and (arena == null or arena.config == null):
 		return false
-	_scan_living.clear()
-	var at := PackedVector3Array()
-	var on_side := PackedInt32Array()
-	var bots := PackedInt32Array()
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-		if not player.is_alive():
-			continue
-		if _is_driven(player):
-			bots.append(_scan_living.size())
-			bots.append(player.team)
-			bots.append(player.standing_on)
-		_scan_living.append(player)
-		at.append(player.controller.state.position)
-		on_side.append(int(sides.get(id, 0)))
+	var rows := _scan_rows()
+	var at: PackedVector3Array = rows[0]
+	var on_side: PackedInt32Array = rows[1]
+	var bots: PackedInt32Array = rows[2]
 	if bots.is_empty():
 		return false
 	var sim := platforms.native_field()
@@ -72,6 +64,33 @@ func _scan_bots() -> bool:
 	_scan_facts = out[2]
 	native_bot_scans += 1
 	return true
+
+
+## Everybody alive into [member _scan_living]; answers where each is, whose side, and three numbers per stand-in. One
+## native call, or the loop that is its spec.
+func _scan_rows() -> Array:  # perf-lint: allow untyped_array three packed kinds
+	var loops := native_loops.of(self, &"living", LIVING_HOOKS)
+	if loops != null:
+		var out: Array = loops.call(&"living", players, sides)  # perf-lint: allow all one call a tick
+		if out.size() == 4:
+			_scan_living.assign(out[0])
+			return out.slice(1)
+	_scan_living.clear()
+	var at := PackedVector3Array()
+	var on_side := PackedInt32Array()
+	var bots := PackedInt32Array()
+	for id: StringName in players:
+		var player: ScPlayer = players[id]
+		if not player.is_alive():
+			continue
+		if _is_driven(player):
+			bots.append(_scan_living.size())
+			bots.append(player.team)
+			bots.append(player.standing_on)
+		_scan_living.append(player)
+		at.append(player.controller.state.position)
+		on_side.append(int(sides.get(id, 0)))
+	return [at, on_side, bots]  # perf-lint: allow alloc one a tick
 
 
 ## The ring's middle and each pad's; and its half side, where a pad begins and where its catwalk's mouth is.

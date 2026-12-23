@@ -21,6 +21,8 @@
 - **Fired only where the gun lands** (`_bot_weapon_reach`): out to where the weapon's spread, standing or walking by the body's actual speed, stays within `sc_bot_spray` metres (0.6 by default: the rifle reaches 76 m standing, 16 walking), never past its `max_range`. Before this the presets that see further emptied a magazine walking from sixty metres and lost more fights than medium.
 - **Pressed the way the weapon wants** (`_bot_trigger`): held for automatic and hold weapons, tapped on alternate ticks for one-a-press (`SEMI`, `BURST`), held and let go at full charge for `CHARGE`. Held down, a revolver, shotgun, marksman rifle or hatchet fired once a showdown and the charge rifle never.
 
+The scan of who is alive and the turn of a walk into stick are native when gs-sim is installed ([platforms](platforms.md#the-native-twins)); aim, trigger and goals are script.
+
 ## Measured
 
 `tools/bot_difficulty.sh` plays two stand-ins at a preset against two reference stand-ins pinned to an ordinary player's numbers (game-fatal-contact's `headless_bots` reference), 20 showdowns per preset (cannon off, five seconds of platforms). Measured 2026-10-12:

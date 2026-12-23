@@ -8,6 +8,7 @@ const ScContent := preload("sc_content.gd")
 const ScCopter := preload("sc_copter.gd")
 const ScFlashlight := preload("sc_flashlight.gd")
 const ScLayouts := preload("sc_layouts.gd")
+const ScNative := preload("sc_native.gd")
 const ScPlatforms := preload("sc_platforms.gd")
 const ScPlayer := preload("sc_player.gd")
 const ScSpawnEdit := preload("sc_spawn_edit.gd")
@@ -272,6 +273,9 @@ var _layout_seed: int = 0
 
 ## Instance id -> the velocity that prop had at the end of the previous tick.
 var _prop_velocity: Dictionary = {}
+
+## The native twins of this world's loops over players and props.
+var native_loops := ScNative.new("sc_game.gd")
 
 ## Instance ids of the choppers this round put out.
 var _copter_ids: Array[int] = []

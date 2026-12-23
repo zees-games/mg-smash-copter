@@ -11,6 +11,14 @@ A platform is a lean (two angles), a lean velocity, a sink and a sink velocity: 
 - **The load gain is solved, not guessed.** The equilibrium lean is `offset * kilos * gain / (inertia * stiffness)`. At gain 1.0 one person on the edge leaned a platform 1.1 degrees against a 16 degree collapse, and the walk key did nothing anybody could feel. At 1.8 a lone runner leans it about six degrees and three on one edge take it over.
 - **Slopes and the slide.** `max_slope_angle` is 14 against a collapse at 16: a player standing still holds at 13.5 degrees and slides at 15. But a player pushing uphill at 15 still climbs (the controller's steep-surface air control), and one who lands moving uphill on a lean from about 12.3 degrees glides for over a second; both are gs-player-controller's behaviour, queued there. `headless_run` asserts the three parts that are this game's design.
 
+## The native twins
+
+With gs-sim's library installed the field is stepped by `GSSimDecks`, and this game's own loops by `GSSimCopter`: the chopper's flight, the rider's carry, the wind, the gather of loads, landings, falls, toy pushes, the stand-ins' scan and stick, prop ages, the creak and the rotor. Each owner asks its own `ScNative` (`game/sc_native.gd`) once per loop; the script body beside the call stays the spec and runs when there is no library, when `enabled` is off, or when a subclass overrides a method the twin stands in for (named in the `*_HOOKS` constants). **A new method the native side replaces goes in that list**, or an override of it is silently skipped.
+
+- `ScPlayer.stock_reads` is false for a player whose `is_alive` or `ground_speed` is overridden; every loop over players then runs in script.
+- `landing` stops at each landing and is called again from the next prop, because a landing moves the platforms and people the next one is measured against.
+- Decisions, signals and logs stay in script: collapses, crushes, what a landing does, the showdown's aim, the vote and the HUD.
+
 ## Bridges rest on their lips
 
 A bridge is not a platform with the pillar left out (that pivoted in mid-air, leaned further than a platform under the same runner, fell first, and met the lips with up to 0.85 m of step). **`ScPlatforms._rest_bridges`**: a bridge's pitch is the line between its two lips' heights, its roll is theirs, a load on it is shared between the two platforms by where along it it lands, and it falls (`WHY_UNSUPPORTED`) when either does. Every bridge in the catalogue joins two platforms, so this is every layout's. The wire is unchanged: a client adopts a bridge's lean and sink like any deck's.

@@ -4,7 +4,17 @@ extends GSVehicleChassis
 ## [GSVehicleHover] returns early with nothing under it (a helicopter's whole life) and [GSVehicleWheeled] needs wheels, so `GSVehicleDef.chassis_script_path` names this script by PATH; nothing in gs-vehicle is forked.
 ## Controls: `command.throttle` collective, `steer` pedals, `brake` rotor brake; the cyclic (Vector2) rides in `vehicle.meta.cyclic`, as widening gs-vehicle's wire-shaped command would break every game. Not predicted: Godot's solver is not reproducible across machines.
 
+const ScNative := preload("sc_native.gd")
+
 const CHANNEL := "sc.copter"
+
+## What the native flight stands in for: a chassis that overrides one flies in script.
+const FLY_HOOKS: PackedStringArray = [
+	"_drive", "_apply_lift", "_apply_cyclic", "_apply_yaw", "_apply_levelling", "_apply_lateral_damping",
+]
+## What `fly` answers.
+const FLEW_OVER := 1
+const FLEW_INVERTED := 2
 
 ## Where the game writes the pilot's forward and back. See the class documentation.
 const META_CYCLIC := &"cyclic"
@@ -42,6 +52,7 @@ var _top_speed: float = 19.0
 ## both are logged on the edge rather than every tick they last.
 var _at_ceiling: bool = false
 var _inverted: bool = false
+var _native := ScNative.new("sc_copter.gd")
 
 
 func _setup() -> GSResult:
@@ -72,6 +83,11 @@ func _drive(command: GSVehicleCommand, delta: float) -> void:
 	if body == null or delta <= 0.0:
 		return
 
+	var sim := _native.of(self, &"fly", FLY_HOOKS)
+	if sim != null:
+		_fly_native(sim, body, command, delta)
+		return
+
 	var transform := body.global_transform
 	var mass := maxf(body.mass, 1.0)
 	var weight := mass * gravity
@@ -81,6 +97,16 @@ func _drive(command: GSVehicleCommand, delta: float) -> void:
 	_apply_yaw(body, delta)
 	_apply_levelling(body, transform)
 	_apply_lateral_damping(body, transform, mass, delta)
+
+
+## The five forces below in one call, the same bits; what it logs stays here.
+func _fly_native(sim: RefCounted, body: RigidBody3D, command: GSVehicleCommand, delta: float) -> void:
+	var cyclic: Vector2 = vehicle.meta.get(META_CYCLIC, Vector2.ZERO)
+	var ceiling := float(vehicle.meta.get(META_CEILING, 0.0))
+	var flew: int = sim.call(&"fly", body, command.throttle, command.brake, cyclic, steering, lift_ratio, gravity,  # perf-lint: allow all one call a chopper a tick
+		_top_speed, ceiling, tunables.engine_force, delta)
+	_note_ceiling(flew & FLEW_OVER != 0, ceiling)
+	_note_inverted(flew & FLEW_INVERTED != 0)
 
 
 ## The rotor. Collective up climbs, collective down drops it out of the sky.
@@ -100,11 +126,7 @@ func _apply_lift(body: RigidBody3D, command: GSVehicleCommand, weight: float) ->
 
 	var over := ceiling > 0.0 and body.global_position.y > ceiling
 
-	if over != _at_ceiling:
-		_at_ceiling = over
-		GSLog.debug(CHANNEL, "a chopper reached the ceiling" if over else "a chopper came down from the ceiling", {
-			"vehicle": _name(), "ceiling": "%.1f m" % ceiling,
-		})
+	_note_ceiling(over, ceiling)
 
 	if over:
 		# [b]Held rather than pushed back down.[/b] A ceiling that shoved would throw a
@@ -168,13 +190,7 @@ func _apply_levelling(body: RigidBody3D, transform: Transform3D) -> void:
 	# An inverted chopper is pushed off its back onto a fixed axis instead.
 	var inverted := up.dot(Vector3.UP) < 0.0
 
-	# DEBUG, on the edge: an inverted machine rights itself, and a pilot who asks why theirs
-	# rolled is the reason anybody reads this.
-	if inverted != _inverted:
-		_inverted = inverted
-		GSLog.debug(CHANNEL, "a chopper went over on its back" if inverted else "a chopper righted itself", {
-			"vehicle": _name(),
-		})
+	_note_inverted(inverted)
 
 	if axis.length() < 0.0001:
 		if inverted:
@@ -207,6 +223,26 @@ func _apply_lateral_damping(
 	body.apply_central_force(
 		-right.normalized() * sideways * LATERAL_DAMPING * mass * delta * 60.0
 	)
+
+
+func _note_ceiling(over: bool, ceiling: float) -> void:
+	if over == _at_ceiling:
+		return
+	_at_ceiling = over
+	GSLog.debug(CHANNEL, "a chopper reached the ceiling" if over else "a chopper came down from the ceiling", {  # perf-lint: allow alloc on the edge
+		"vehicle": _name(), "ceiling": "%.1f m" % ceiling,  # perf-lint: allow string_build on the edge
+	})
+
+
+## DEBUG, on the edge: an inverted machine rights itself, and a pilot who asks why theirs rolled is the reason anybody
+## reads this.
+func _note_inverted(inverted: bool) -> void:
+	if inverted == _inverted:
+		return
+	_inverted = inverted
+	GSLog.debug(CHANNEL, "a chopper went over on its back" if inverted else "a chopper righted itself", {  # perf-lint: allow alloc on the edge
+		"vehicle": _name(),
+	})
 
 
 func describe() -> Dictionary:

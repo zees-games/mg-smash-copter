@@ -2,6 +2,9 @@ extends "sc_game_bot_scan.gd"
 
 ## Part of [code]sc_game.gd[/code] (split for size): the stand-ins: aim, walk, shoot and the showdown goals. Never used on its own.
 
+## What each native loop here stands in for.
+const STICK_HOOKS: PackedStringArray = ["_bot_walk"]
+
 
 ## What a stand-in does, the least that makes a round look like a round: it plays the actual game (toward a leaning
 ## platform's high side, off one going over; in the showdown it shoots through gs-bot's [GSBotAim]). View,
@@ -22,6 +25,7 @@ var _bot_charges: Dictionary = {}
 
 func _drive_bots(_delta: float) -> void:
 	var scanned := _scan_bots()
+	var stick := native_loops.of(self, &"stick", STICK_HOOKS)
 	_scan_row = -1
 
 	for id: StringName in players:
@@ -62,7 +66,7 @@ func _drive_bots(_delta: float) -> void:
 			var eye := player.eye_position()
 			_bot_look(player, command, Vector3(eye.x + walk.x, eye.y, eye.z + walk.z))
 
-		command.move = _bot_walk(command.yaw, walk)
+		command.move = stick.call(&"stick", command.yaw, walk) if stick != null else _bot_walk(command.yaw, walk)  # perf-lint: allow dynamic_call one a stand-in a tick
 		player.controller.apply_command(command)
 
 	_scan_row = -1

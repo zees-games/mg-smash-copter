@@ -3,6 +3,7 @@ extends CharacterBody3D
 const ScConfig := preload("sc_config.gd")
 const ScTouch := preload("sc_touch.gd")
 const ScFigure := preload("sc_figure.gd")
+const ScNative := preload("sc_native.gd")
 const ScAvatars := preload("sc_avatars.gd")
 const ScPlatforms := preload("sc_platforms.gd")
 const ScSpecials := preload("sc_specials.gd")
@@ -63,6 +64,12 @@ var platforms: ScPlatforms = null
 
 ## Their mass in kilograms, which is what a platform feels them as.
 var mass_kg: float = 80.0
+
+var _native := ScNative.new("sc_player.gd")
+
+## Whether a native loop over the players may read this one's life and speed itself. False keeps every such loop on the
+## script, which calls the overrides.
+var stock_reads: bool = ScNative.is_stock(self, "sc_player.gd", ["is_alive", "ground_speed"], "sc.player")
 
 ## Which side they are on. Read off [ScGame], which owns it.
 var team: int = 0
@@ -324,8 +331,17 @@ func step_controller(tick: int, delta: float) -> void:
 	tunables.max_speed = kept
 
 
+const CARRY_HOOKS: PackedStringArray = ["_on_simulated", "_carry_on_body"]
+
+
 ## After the move, which is the only place the carry can go.
 func _on_simulated(_tick: int, state: GSFpsState) -> void:
+	if platforms != null and platforms.has_stock_decks():
+		var sim := _native.of(self, &"carry", CARRY_HOOKS)
+		if sim != null:
+			sim.call(&"carry", self, state, platforms._by_body, platforms.decks)  # perf-lint: allow dynamic_call one a player a tick, the whole carry
+			return
+
 	global_position = state.position
 
 	standing_on = -1

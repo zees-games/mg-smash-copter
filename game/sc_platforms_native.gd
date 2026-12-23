@@ -8,6 +8,8 @@ const NATIVE_HOOKS: PackedStringArray = [
 	"begin_loads", "add_load", "step", "_step_standing", "_step_falling", "_step_rested", "_share_along", "_draw",
 	"_surface_y_of", "index_at", "is_on", "_footprint", "deck_at",
 ]
+## What [method has_stock_decks] answers for.
+const DECK_HOOKS: PackedStringArray = ["index_of_body", "lift_at", "deck_at", "count"]
 ## How far above a surface a prop still weighs on it. What [method ScGameWorld._load_platforms] passes `is_on`.
 const PROP_REACH := 1.8
 
@@ -23,6 +25,8 @@ var native_decks := true
 var native_steps: int = 0
 var script_steps: int = 0
 
+var _carry_asked := false
+var _carry_stock := false
 var _sim: RefCounted = null
 var _sim_asked := false
 ## How many decks the native side holds, -1 when the field was laid out again since.
@@ -59,6 +63,14 @@ func native_field() -> RefCounted:
 		_leans[i] = deck.lean
 		_states[i] = deck.state
 	return _sim
+
+
+## Whether a native loop may read the decks itself: no game overrides how one is found or what it lifts. Asked once.
+func has_stock_decks() -> bool:
+	if not _carry_asked:
+		_carry_asked = true
+		_carry_stock = not GSNativeHooks.overridden(self, _stock_script(), DECK_HOOKS, "sc.decks")
+	return _carry_stock
 
 
 func deck_leans() -> PackedVector2Array:

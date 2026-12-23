@@ -3,6 +3,7 @@ extends Node
 const ScArena := preload("sc_arena.gd")
 const ScConfig := preload("sc_config.gd")
 const ScContent := preload("sc_content.gd")
+const ScNative := preload("sc_native.gd")
 const ScPlatforms := preload("sc_platforms.gd")
 const ScSpecials := preload("sc_specials.gd")
 
@@ -40,6 +41,7 @@ var _cooldown: float = 0.0
 
 ## Prop instance id -> seconds it has been in the world.
 var _ages: Dictionary = {}
+var _native := ScNative.new("sc_cannon.gd")
 
 ## Whether the last shot was held for the prop budget, so the log says so on the edge
 ## rather than once a shot.
@@ -53,6 +55,9 @@ var _said_refused: bool = false
 
 var shots_fired: int = 0
 var props_launched: int = 0
+
+## What each native loop here stands in for.
+const AGE_HOOKS: PackedStringArray = ["_age_props"]
 
 
 func _ready() -> void:
@@ -333,6 +338,13 @@ func _age_props(delta: float) -> void:
 	if props == null:
 		return
 
+	var sim := _native.of(self, &"age", AGE_HOOKS)
+	if sim != null:
+		var old: PackedInt64Array = sim.call(&"age", _ages, delta, config.prop_life_seconds)  # perf-lint: allow all one call a tick
+		for instance_id in old:
+			_expire(instance_id)
+		return
+
 	var expired: Array[int] = []
 
 	for key: int in _ages:
@@ -343,8 +355,12 @@ func _age_props(delta: float) -> void:
 			expired.append(key)
 
 	for instance_id in expired:
-		_ages.erase(instance_id)
-		props.remove(instance_id, GSPropSpawner.REASON_CLEANUP)
+		_expire(instance_id)
+
+
+func _expire(instance_id: int) -> void:
+	_ages.erase(instance_id)
+	props.remove(instance_id, GSPropSpawner.REASON_CLEANUP)
 
 
 ## Forgets a prop that has gone for some other reason: broken, or the round ending.

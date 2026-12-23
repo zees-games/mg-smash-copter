@@ -2,6 +2,9 @@ extends "sc_game_bots.gd"
 
 ## Part of [code]sc_game.gd[/code] (split for size): toys, held weapons, choppers and the reactions to props, platforms and deaths. Never used on its own.
 
+## What each native loop here stands in for.
+const WALKER_HOOKS: PackedStringArray = ["_gather_walkers_script"]
+
 
 ## One tick of everybody's weapons and what they produced. Shots are resolved HERE rather than by the rig:
 ## zee-gs-weapons returns an outcome and applies nothing (a behaviour reaching into a `GSHealth` would be a client
@@ -103,6 +106,28 @@ func _push_rows(box: GSPropBodyBox) -> void:
 func _advance_toys(delta: float) -> void:
 	if toys == null or toys.count() == 0:
 		return
+	if not _gather_walkers():
+		_gather_walkers_script()
+	_push_rows(toys)
+	toys.advance(delta)
+
+
+## This tick's rows in one native call. False when the script has to do it.
+func _gather_walkers() -> bool:
+	var sim := native_loops.of(self, &"walkers", WALKER_HOOKS)
+	if sim == null:
+		return false
+	var out: Array = sim.call(&"walkers", players)  # perf-lint: allow all one call a tick, four packed rows back
+	if out.size() != 4:
+		return false
+	_push_feet = out[0]
+	_push_velocities = out[1]
+	_push_radii = out[2]
+	_push_heights = out[3]
+	return true
+
+
+func _gather_walkers_script() -> void:
 	_push_feet.clear()
 	_push_velocities.clear()
 	_push_radii.clear()
@@ -119,8 +144,6 @@ func _advance_toys(delta: float) -> void:
 		var _v := _push_velocities.push_back(state.velocity)
 		var _r := _push_radii.push_back(radius)
 		var _h := _push_heights.push_back(height)
-	_push_rows(toys)
-	toys.advance(delta)
 
 
 ## A shot against the toys: the first one on its ray is pushed and the shot goes on to the

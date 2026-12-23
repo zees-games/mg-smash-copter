@@ -2,6 +2,7 @@ extends RigidBody3D
 
 const ScTextures := preload("../game/sc_textures.gd")
 const ScPaths := preload("../game/sc_paths.gd")
+const ScNative := preload("../game/sc_native.gd")
 
 ## The chopper: a modelled fuselage (Kenney's pod, modified) with code-spun rotors.
 ##
@@ -35,6 +36,10 @@ var _tail_rotor: Node3D = null
 
 ## How fast the disc is turning right now, so it spins up and down rather than snapping.
 var _rotor_speed: float = ROTOR_IDLE
+var _native := ScNative.new("sc_copter_body.gd")
+
+## What each native loop here stands in for.
+const SPIN_HOOKS: PackedStringArray = ["_process"]
 
 
 func _ready() -> void:
@@ -135,6 +140,11 @@ func _build_seats() -> void:
 ## has switched it off. Nothing the simulation reads is touched here, so a player with the
 ## effect disabled simulates the same round as everybody else.
 func _process(delta: float) -> void:
+	var sim := _native.of(self, &"spin", SPIN_HOOKS)
+	if sim != null:
+		_rotor_speed = sim.call(&"spin", self, _rotor, _tail_rotor, _rotor_speed, ROTOR_IDLE, ROTOR_FLYING, delta)  # perf-lint: allow dynamic_call one a chopper a frame
+		return
+
 	var wanted := ROTOR_IDLE
 
 	if not freeze:
