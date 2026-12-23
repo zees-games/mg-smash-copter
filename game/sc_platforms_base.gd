@@ -114,6 +114,10 @@ class Deck extends RefCounted:
 	## And the height of the pivot, which sink moves.
 	var previous_sink: float = 0.0
 
+	## What [method normal] last answered, and the lean it was for.
+	var _normal := Vector3.UP
+	var _normal_lean := Vector2.INF
+
 	func is_standing() -> bool:
 		return state == State.STANDING
 
@@ -129,7 +133,14 @@ class Deck extends RefCounted:
 	## toward +X, the opposite of how it looks: the plane `(sin t, cos t, 0)` through the pivot is lower
 	## at `+x`. Writing `-sin` still tips and collapses, in the wrong direction, and nothing errors.
 	func normal() -> Vector3:
-		return Vector3(sin(lean.x), 1.0, sin(lean.y)).normalized()
+		if lean != _normal_lean:
+			keep_normal(Vector3(sin(lean.x), 1.0, sin(lean.y)).normalized())
+		return _normal
+
+	## Remembers the normal of the lean it has now: every rider asks for it every tick.
+	func keep_normal(value: Vector3) -> void:
+		_normal_lean = lean
+		_normal = value
 
 	## How far this platform's surface is from level, in radians.
 	func tilt() -> float:

@@ -36,7 +36,7 @@
 GAME_NAME="Smash Copter"
 PACK="smash"
 EXTRA_PACKS=""
-SUITES="headless_config headless_workbench headless_run headless_net headless_workshop headless_mapcfg dedicated headless_native_motor headless_touch"
+SUITES="headless_config headless_workbench headless_run headless_net headless_workshop headless_mapcfg dedicated headless_native_motor headless_native_decks headless_touch"
 # --------------------------------------------------------------------------------
 
 set -uo pipefail

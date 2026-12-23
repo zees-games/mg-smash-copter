@@ -202,6 +202,9 @@ func _advance_quake(delta: float) -> void:
 ## the model needs one consistent set: what tips a platform is the sum, and the sum has to be taken between one step
 ## and the next, not by whichever arrived last.
 func _load_platforms() -> void:
+	if _load_platforms_native():
+		return
+
 	platforms.begin_loads()
 
 	for id: StringName in players:
@@ -238,6 +241,34 @@ func _load_platforms() -> void:
 		# sliding across a leaning platform is already making the lean worse by moving its
 		# own offset, which is the honest amount of feedback and needs no second term.
 		platforms.add_load(index, at, prop.def.mass, 0.0)
+
+
+## The same loads in one call; the loop above is its spec. False when the script has to do it.
+func _load_platforms_native() -> bool:
+	if platforms.native_field() == null:
+		return false
+
+	var riders := PackedInt32Array()
+	var rider_at := PackedVector3Array()
+	var weights := PackedFloat64Array()
+	for id: StringName in players:
+		var player: ScPlayer = players[id]
+		if player.standing_on < 0 or player.riding or not player.is_alive():
+			continue
+		riders.append(player.standing_on)
+		rider_at.append(player.controller.state.position)
+		weights.append(player.mass_kg)
+		weights.append(player.ground_speed())
+
+	var prop_at := PackedVector3Array()
+	var prop_kilos := PackedFloat64Array()
+	for prop in props.all_props():
+		var body := prop.body()
+		if body != null and prop.is_alive():
+			prop_at.append(body.global_position)
+			prop_kilos.append(prop.def.mass)
+
+	return platforms.load_all(riders, rider_at, weights, prop_at, prop_kilos)
 
 
 ## Watches everything in the air for the moment it stops being in the air: a velocity drop rather than a contact

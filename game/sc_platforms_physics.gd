@@ -145,9 +145,12 @@ func _step_falling(index: int, deck: Deck, delta: float) -> void:
 
 	_draw(deck)
 
-	if deck.falling_for < config.platform_fall_seconds:
-		return
+	if deck.falling_for >= config.platform_fall_seconds:
+		_finish_fall(index, deck)
 
+
+## Takes away a platform that has finished falling.
+func _finish_fall(index: int, deck: Deck) -> void:
 	deck.state = State.GONE
 
 	if deck.body != null and is_instance_valid(deck.body):

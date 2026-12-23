@@ -1,4 +1,4 @@
-extends "sc_game_state.gd"
+extends "sc_game_bot_scan.gd"
 
 ## Part of [code]sc_game.gd[/code] (split for size): the stand-ins: aim, walk, shoot and the showdown goals. Never used on its own.
 
@@ -21,10 +21,13 @@ var _bot_charges: Dictionary = {}
 
 
 func _drive_bots(_delta: float) -> void:
+	var scanned := _scan_bots()
+	_scan_row = -1
+
 	for id: StringName in players:
 		var player: ScPlayer = players[id]
 
-		if not player.is_bot or not player.is_alive() or player.riding:
+		if not _is_driven(player):
 			continue
 
 		var command := GSFpsCommand.new()
@@ -35,32 +38,16 @@ func _drive_bots(_delta: float) -> void:
 		# Where it wants to walk, in the world: turned into stick movement once the view is
 		# decided, so turning at a person's speed never walks it the wrong way.
 		var walk := Vector3.ZERO
-		var deck := platforms.deck_at(player.standing_on)
 
-		if deck != null:
-			var at := player.controller.state.position
-			var wanted := deck.centre
-
-			# Uphill, which on a leaning platform is the opposite of the lean — and is also
-			# the way back toward the pillar, so one target serves both reasons. A lean under
-			# `sc_bot_lean_notice` degrees goes unnoticed, as it does by a person.
-			if deck.tilt() > deg_to_rad(config.bot_lean_notice_degrees):
-				wanted = deck.centre - Vector3(deck.lean.x, 0.0, deck.lean.y).normalized() \
-					* deck.half * 0.4
-
-			var toward := wanted - at
-			toward.y = 0.0
-
-			if toward.length() > 0.6:
-				walk = toward
-
-				# Walking rather than running when it is nearly there, which is the control
-				# this whole game is about and the one thing a bot should be seen using.
-				if toward.length() < 3.0 or deck.tilt() > 0.1:
-					command.set_button(GSFpsCommand.BUTTON_WALK, true)
-
-			if not deck.is_standing():
+		if scanned:
+			_scan_row += 1
+			walk = _scan_walks[_scan_row]
+			if _scan_has(SCAN_WALK):
+				command.set_button(GSFpsCommand.BUTTON_WALK, true)
+			if _scan_has(SCAN_JUMP):
 				command.set_button(GSFpsCommand.BUTTON_JUMP, true)
+		else:
+			walk = _walk_on_deck(player, command)
 
 		var aimed := false
 
@@ -77,6 +64,41 @@ func _drive_bots(_delta: float) -> void:
 
 		command.move = _bot_walk(command.yaw, walk)
 		player.controller.apply_command(command)
+
+	_scan_row = -1
+
+
+## The way back to the high side of the platform under [param player], pressing walk or jump as it needs.
+func _walk_on_deck(player: ScPlayer, command: GSFpsCommand) -> Vector3:
+	var deck := platforms.deck_at(player.standing_on)
+
+	if deck == null:
+		return Vector3.ZERO
+
+	var wanted := deck.centre
+
+	# Uphill, which on a leaning platform is the opposite of the lean — and is also
+	# the way back toward the pillar, so one target serves both reasons. A lean under
+	# `sc_bot_lean_notice` degrees goes unnoticed, as it does by a person.
+	if deck.tilt() > deg_to_rad(config.bot_lean_notice_degrees):
+		wanted = deck.centre - Vector3(deck.lean.x, 0.0, deck.lean.y).normalized() \
+			* deck.half * 0.4
+
+	if not deck.is_standing():
+		command.set_button(GSFpsCommand.BUTTON_JUMP, true)
+
+	var toward := wanted - player.controller.state.position
+	toward.y = 0.0
+
+	if toward.length() <= 0.6:
+		return Vector3.ZERO
+
+	# Walking rather than running when it is nearly there, which is the control
+	# this whole game is about and the one thing a bot should be seen using.
+	if toward.length() < 3.0 or deck.tilt() > 0.1:
+		command.set_button(GSFpsCommand.BUTTON_WALK, true)
+
+	return toward
 
 
 ## The living enemy of [param player] nearest it by the body's position, or null.
@@ -108,7 +130,7 @@ func _nearest_enemy(player: ScPlayer) -> ScPlayer:
 ## (ZERO to hold), or [constant Vector3.INF] with nobody to fight. It sees through gs-bot's eyes (`bot_fov`,
 ## `bot_sight`); an unseen enemy is only turned toward, so the first shot waits `bot_reaction`.
 func _aim_bot(player: ScPlayer, command: GSFpsCommand) -> Vector3:
-	var best := _nearest_enemy(player)
+	var best := _scanned_enemy() if _scan_row >= 0 else _nearest_enemy(player)
 	var aim := _bot_aim_of(player)
 
 	if best == null:
@@ -157,9 +179,17 @@ func _aim_bot(player: ScPlayer, command: GSFpsCommand) -> Vector3:
 	# marched every stand-in off its pad toward somebody sixty metres away, and two thirds of bot showdown deaths
 	# were falls. Past the walk limit a bot holds its corner and shoots from it.
 	var from := player.controller.state.position
-	var goal := _showdown_goal(from, best.controller.state.position)
+	var goal := Vector3.ZERO
+	var on_ring := false
 
-	if _showdown_zone(from).where == &"ring":
+	if _scan_row >= 0:
+		goal = _scan_goals[_scan_row]
+		on_ring = _scan_has(SCAN_RING)
+	else:
+		goal = _showdown_goal(from, best.controller.state.position)
+		on_ring = _showdown_zone(from).where == &"ring"
+
+	if on_ring:
 		goal = _bot_round_cover(player, from, goal)
 
 	return Vector3(goal.x - from.x, 0.0, goal.z - from.z)

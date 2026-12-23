@@ -1,4 +1,4 @@
-extends "sc_platforms_physics.gd"
+extends "sc_platforms_native.gd"
 
 
 ## The field of platforms, and the one model that decides how all of them move.
@@ -91,6 +91,7 @@ func build_cells(
 ##
 ## A plank on two lips: pitch and roll follow the lips' heights, load is shared by position, and it goes when either platform does. As its own spring it pivoted on a pillar it does not have, so a runner at its end had a longer lever than at a platform edge and it leaned in mid-air. `_has_bridge` covers a platform missing at one end.
 func _rest_bridges() -> void:
+	_held_decks = -1
 	var at: Dictionary = {}
 
 	for i in range(decks.size()):
@@ -167,6 +168,7 @@ func clear() -> void:
 		child.queue_free()
 
 	decks.clear()
+	_held_decks = -1
 	_by_body.clear()
 
 
