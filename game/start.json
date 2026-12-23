@@ -2,5 +2,8 @@
     "id": "mg-smash-copter",
     "name": "Smash Copter",
     "settings": "smash_copter",
-    "bots": 3
+    "bots": 3,
+	"server_scene": "res://scenes/sc_server.tscn",
+	"module": "res://game/sc_module.gd",
+	"max_players": 24
 }
