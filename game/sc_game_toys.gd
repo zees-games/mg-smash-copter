@@ -83,10 +83,30 @@ func clear_toys() -> void:
 signal toy_sound(id: StringName, at: Vector3, strength: float)
 
 
+## This tick's walkers against the toys, one row each, kept between ticks.
+var _push_feet := PackedVector3Array()
+var _push_velocities := PackedVector3Array()
+var _push_radii := PackedFloat64Array()
+var _push_heights := PackedFloat64Array()
+
+
+## The rows gathered this tick, in one native call; one by one with a gs-props that has no `push_all`.
+func _push_rows(box: GSPropBodyBox) -> void:
+	if box.has_method(&"push_all"): # perf-lint: allow dynamic_call one a tick; gs-props before API 15 has no push_all
+		var _pushed: int = box.call(&"push_all", _push_feet, _push_velocities, _push_radii, _push_heights) # perf-lint: allow dynamic_call one a tick
+		return
+	for i in _push_feet.size():
+		var _pushed := box.push_from(_push_feet[i], _push_velocities[i], _push_radii[i], _push_heights[i])
+
+
 ## Everybody against the toys, after they moved: a walk into a ball sends it on. Server side.
 func _advance_toys(delta: float) -> void:
 	if toys == null or toys.count() == 0:
 		return
+	_push_feet.clear()
+	_push_velocities.clear()
+	_push_radii.clear()
+	_push_heights.clear()
 	for id: StringName in players:
 		var player: ScPlayer = players[id]
 		if not player.is_alive():
@@ -95,7 +115,11 @@ func _advance_toys(delta: float) -> void:
 		var tunables := player.controller.tunables
 		var radius := tunables.radius if tunables != null else 0.35
 		var height := lerpf(tunables.stand_height, tunables.crouch_height, state.crouch_fraction) if tunables != null else 1.8
-		var _pushed := toys.push_from(state.position, state.velocity, radius, height)
+		var _f := _push_feet.push_back(state.position)
+		var _v := _push_velocities.push_back(state.velocity)
+		var _r := _push_radii.push_back(radius)
+		var _h := _push_heights.push_back(height)
+	_push_rows(toys)
 	toys.advance(delta)
 
 
