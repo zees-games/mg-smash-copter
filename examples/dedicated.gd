@@ -155,8 +155,7 @@ func _live_tools_blind_and_beacon(player: ScPlayer, services: Object) -> void:
 	# up, so what is checked is the flag, not the timer.
 	var _dark_off := _run_command("blind Pilot off")
 	var _spell := _run_command("blind Pilot 0.2")
-	for _i in range(2):
-		await get_tree().process_frame
+	# Read before any await: one frame longer than the spell lifts it before the test resumes.
 	_check(player.blinded, "`blind Pilot 0.2` blinds them for a fifth of a second")
 	await get_tree().create_timer(0.4).timeout
 	_check(not player.blinded, "and it lifts on its own when the time is up")

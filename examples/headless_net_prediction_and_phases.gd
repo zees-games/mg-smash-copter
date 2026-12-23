@@ -457,8 +457,13 @@ func _else_rides_then_teleports(key: StringName, theirs: ScPlayer, server_theirs
 	var left_from := server_theirs.controller.state.position
 	server_theirs.place_at(corner, corner_yaw)
 
+	# The corner is above the pad, so they arrive falling, and a remote body is drawn an interpolation delay behind:
+	# measured mid-fall the gap is that delay times the fall speed (0.5 to 1.1 m, by the box's pacing). So watch 24
+	# ticks, then wait for the server's body to come to rest, then 24 more for the drawn one to reach it.
 	var strays := 0
-	for _i in range(24):
+	var still_at := Vector3.INF
+	var after := 0
+	for tick in range(256):
 		await _step()
 		for f in range(FRAMES_PER_TICK):
 			# Same 1/60 s frame clock as _else_runs_across_a_deck, so easing does not follow the box's pacing.
@@ -470,6 +475,12 @@ func _else_rides_then_teleports(key: StringName, theirs: ScPlayer, server_theirs
 			var at := theirs.figure.global_position
 			if at.distance_to(left_from) > 2.0 and at.distance_to(corner) > 2.0:
 				strays += 1
+		var server_at := server_theirs.controller.state.position
+		if after > 0 or (tick >= 24 and server_at.distance_to(still_at) < 0.001):
+			after += 1
+		still_at = server_at
+		if after >= 24:
+			break
 
 	# Against where the SERVER has them, which is the corner plus whatever settling onto the
 	# pad did, and the way the server has them facing — which after the teleport is the yaw
