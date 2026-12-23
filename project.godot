@@ -13,6 +13,7 @@ config_version=5
 config/name="Smash Copter"
 config/description="Two to six teams survive on platforms balanced on single pillars while a cannon rains props on them, then fight it out in the corners with random weapons."
 run/main_scene="res://game/sc.tscn"
+run/main_scene.template="res://addons/gs_menu/launch/gs_native_start.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://branding/icon.png"
 config/windows_native_icon="res://branding/icon.ico"
