@@ -137,7 +137,8 @@ func _scan_mismatch(game: ScGame) -> String:
 		game._scan_row = row
 		var command := GSFpsCommand.new()
 		var walk := game._walk_on_deck(player, command)
-		var enemy := game._nearest_enemy(player)
+		# Only the showdown aims at anybody, so only there does the scan look for one.
+		var enemy := game._nearest_enemy(player) if game.phase == ScGame.Phase.SHOWDOWN else null
 		var wrong := ""
 		if walk != game._scan_walks[row]:
 			wrong = "%s walks %v, not %v" % [id, game._scan_walks[row], walk]
@@ -146,7 +147,7 @@ func _scan_mismatch(game: ScGame) -> String:
 			wrong = "%s presses other buttons" % id
 		elif enemy != game._scanned_enemy():
 			wrong = "%s faces another enemy" % id
-		elif enemy != null and game.phase == ScGame.Phase.SHOWDOWN:
+		elif enemy != null:
 			var from := player.controller.state.position
 			var on_ring: bool = game._showdown_zone(from).where == &"ring"
 			if game._showdown_goal(from, enemy.controller.state.position) != game._scan_goals[row] \
