@@ -147,11 +147,9 @@ func _build_camera() -> void:
 	_warm_weapon_views()
 
 
-## Builds each gun this server deals once on a hidden view model under the loading cover ([ZeeWeaponViewWarm] holds
-## the gate's `weapons` reason until done), so the handover's first draw of a gun neither loads its model nor compiles
-## its materials mid-round. The warm copies a bare [ZeeViewModel], as [method _arm_locally] builds.
-## From zee-gs-weapons 13 only the guns already dealt hold the gate; the rest of the pool is read in play and built at
-## first equip. `--cl_weapon_views_deferred=0`, or an older pack: every one before the gate, as before.
+## Builds each gun this server deals once on a hidden view model under the loading cover ([ZeeWeaponViewWarm] holds the gate's
+## `weapons` reason), so a first draw neither loads nor compiles mid-round. From zee-gs-weapons 13 only dealt guns hold the
+## gate, the rest build at first equip; `--cl_weapon_views_deferred=0` or an older pack builds every one before the gate.
 func _warm_weapon_views() -> void:
 	if _views_warmed or camera == null or game == null:
 		return

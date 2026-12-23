@@ -189,9 +189,8 @@ var _rows: int = 0
 ## of the two pieces it joins.
 var _cell_info: Dictionary = {}
 
-## Deck bodies and pillars kept across rounds, out of the tree: a round's rebuild takes one, resizes its shape and
-## re-adds it rather than making a new physics body, collider and mesh for every deck (most of the round-start
-## frame). A fallen deck is parked here too, so a round that drops the whole field still rebuilds from spares.
+## Deck bodies and pillars kept across rounds, out of the tree: a rebuild takes one, resizes its shape and re-adds it rather
+## than making a new body, collider and mesh per deck (most of the round-start frame). A fallen deck is parked here too.
 ## Towers apart, because a tower carries its rail.
 var _spare_decks: Array[AnimatableBody3D] = []
 var _spare_towers: Array[AnimatableBody3D] = []

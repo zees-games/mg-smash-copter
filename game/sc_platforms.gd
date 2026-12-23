@@ -151,11 +151,9 @@ func cells() -> Array[Vector3i]:
 	return out
 
 
-## Everything a previous [method build] put here.
-##
-## Removed from the tree at once (two fields at one height for the frame would let a spawned body land on the old one) and freed deferred, because a round ends inside the netcode's loop over entities and an immediate `free()` pulls them out from under `GSNetManager.server_tick`.
-##
-## Deck bodies and pillars are parked for the next build rather than freed (see [member _spare_decks]).
+## Everything a previous [method build] put here, removed from the tree at once (two fields at one height would catch a spawned
+## body) and freed deferred: a round ends inside the netcode's entity loop, where an immediate `free()` pulls them out from
+## under `GSNetManager.server_tick`. Deck bodies and pillars are parked for the next build instead (see [member _spare_decks]).
 func clear() -> void:
 	for deck in decks:
 		if deck.body != null and is_instance_valid(deck.body) and deck.body.get_parent() == self:
