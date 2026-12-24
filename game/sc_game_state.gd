@@ -547,6 +547,7 @@ func describe_lines() -> PackedStringArray:
 
 ## The arena this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
 ## a GameSpice Game without the reader asks for none.
+# hot-script: read when a session opens, never per tick
 static func asked_start_map() -> StringName:
 	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
 	return load(path).start_map() if ResourceLoader.exists(path) else &""

@@ -371,6 +371,7 @@ func change_layout_now(id: StringName) -> GSResult:
 
 
 ## Everything that happens between one round and the next.
+# hot-script: runs when a map is laid out, not per tick
 func _lay_out_round() -> void:
 	world_clearing.emit()
 	_clear_world()
