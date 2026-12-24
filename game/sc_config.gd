@@ -405,6 +405,9 @@ extends GSConfig
 ## Off: it needs an integration token this game does not configure, and a reporter without one queues rows nobody sends.
 @export var report_progress: bool = false
 
+## The server's movement ticks go through gs-player-controller's roster walk, in gs-sim; off is each controller's own tick.
+@export var native_walk: bool = false
+
 
 ## `@export_group` -> the cfg file it lives in: `cfg/game/mg-smash-copter/config_<file>/game.yml`.
 const CFG_FILES := {

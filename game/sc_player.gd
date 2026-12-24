@@ -28,6 +28,12 @@ const WALK_ACTION := &"gs_fps_walk"
 ## This player was run over, blown up, shot, or simply missed.
 signal died(by: StringName)
 
+const ROSTER_WALK := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_walk.gd"
+
+## gs-player-controller's roster walk (its API 79), one for all players, while `native_walk` is on. Null on an older addon.
+static var walk: RefCounted = null
+static var _walk_looked := false
+
 @export var player_id: StringName = &"local"
 @export var display_name: String = "Player"
 
@@ -310,25 +316,38 @@ func simulate(tick: int, delta: float) -> void:
 	if riding:
 		return
 
-	step_controller(tick, delta)
+	step_controller(tick, delta, true)
 
 
 ## The motor's tick at the weapon's ADS pace while the rig says it is aimed. The server, offline and a predicting client all come through here
 ## and read the same rig rule, so the prediction agrees. The top speed is scaled for the one tick and put back (the tunables are shared).
-func step_controller(tick: int, delta: float) -> void:
+## [param served]: the server's own tick, which may go through [member walk]. A client's replay never does.
+func step_controller(tick: int, delta: float, served: bool = false) -> void:
 	var rig := _rig()
 	# The motor's own tunables, not `controller.tunables`: `retune` replaces that object at a special without rebuilding the motor, which keeps the one it was built with.
 	var tunables: GSFpsTunables = controller.motor.tunables if controller.motor != null else controller.tunables
 	var scale := rig.ads_move_scale() if rig != null else 1.0
 
 	if tunables == null or scale >= 1.0:
-		controller.simulate_tick(tick, delta)
+		_tick_controller(tick, delta, served)
 		return
 
 	var kept := tunables.max_speed
 	tunables.max_speed = kept * clampf(scale, 0.05, 1.0)
-	controller.simulate_tick(tick, delta)
+	_tick_controller(tick, delta, served)
 	tunables.max_speed = kept
+
+
+func _tick_controller(tick: int, delta: float, served: bool) -> void:
+	var walking := served and config != null and config.native_walk
+	if walking and not _walk_looked:
+		_walk_looked = true
+		if ResourceLoader.exists(ROSTER_WALK):
+			walk = (load(ROSTER_WALK) as GDScript).new()
+	if walk == null or not walking:
+		controller.simulate_tick(tick, delta)
+		return
+	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
 
 
 const CARRY_HOOKS: PackedStringArray = ["_on_simulated", "_carry_on_body"]
