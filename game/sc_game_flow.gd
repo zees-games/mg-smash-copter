@@ -384,6 +384,10 @@ func _lay_out_round() -> void:
 	var stream := random.stream(&"layout")
 	var voted: ScLayouts.Layout = null
 
+	# A warmup is round 0, and the round after it is drawn again: both open on what the start menu asked for.
+	if next_layout_id == &"" and round_number <= 1:
+		next_layout_id = start_map_id
+
 	# What the players voted for, once, if this server still plays it (an operator can narrow
 	# `layout_ids` between the vote and the round). The draw otherwise.
 	if next_layout_id != &"":

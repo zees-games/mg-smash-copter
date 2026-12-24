@@ -245,6 +245,9 @@ var phase: int = Phase.IDLE
 ## used once. Empty lets the weighted draw choose.
 var next_layout_id: StringName = &""
 
+## The arena the start menu asked for: the warmup and the first round are played on it.
+var start_map_id: StringName = asked_start_map()
+
 ## `(id: StringName) -> bool`: whether maps.yml's active rotation plays this layout. Set by the
 ## module; unset, every layout rotates. The weighted draw and the map menu's marks read it, and
 ## an admin's change (`change_layout_now`) does not: a layout outside the rotation stays installed.
@@ -540,3 +543,10 @@ func describe_lines() -> PackedStringArray:
 			lines.append("  %-13s %s" % [key, shots[key]])
 
 	return lines
+
+
+## The arena this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
+## a GameSpice Game without the reader asks for none.
+static func asked_start_map() -> StringName:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	return load(path).start_map() if ResourceLoader.exists(path) else &""

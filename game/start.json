@@ -5,5 +5,28 @@
 	"bots": 3,
 	"server_scene": "res://scenes/sc_server.tscn",
 	"module": "res://game/sc_module.gd",
-	"max_players": 24
+	"max_players": 24,
+	"maps": [
+		{"id": "full", "name": "Full Deck", "detail": "Every platform is up. Nowhere is safe and everywhere is reachable."},
+		{"id": "checker", "name": "Chequerboard", "detail": "Half the platforms. Every jump is a diagonal."},
+		{"id": "islands", "name": "Two Islands", "detail": "Two islands and a lot of air between them. Nobody is crossing."},
+		{"id": "spine", "name": "The Spine", "detail": "Bridges everywhere. The walkways are the steady ground and everybody knows it."},
+		{"id": "airfield", "name": "Airfield", "detail": "There is a chopper on the pad. Somebody is going to take it."},
+		{"id": "gauntlet", "name": "The Gauntlet", "detail": "Every platform stands alone, and none of them is holding still."},
+		{"id": "broadside", "name": "Broadside", "detail": "Pushed apart, half the bridges, and a chopper over the middle of it."},
+		{"id": "hollow", "name": "Hollow Centre", "detail": "Nothing in the middle. The cannon has to reach for you and it will."},
+		{"id": "terraces", "name": "Terraces", "detail": "A bowl of stepped islands. Every step is one jump, and the rim sees everything."},
+		{"id": "ring", "name": "The Ring", "detail": "A loop round the cannon. Ramps climb to the corner towers, and every bridge goes with its ends."},
+		{"id": "watchtowers", "name": "Watchtowers", "detail": "The rows meet only at two towers. Climb the ramp, hold the high ground, and mind the drop."}
+	],
+	"options": [
+		{"key": "bot_difficulty", "label": "Bot difficulty", "type": "choice", "default": "medium", "choices": [{"value": "easy", "label": "Easy"}, {"value": "medium", "label": "Medium"}, {"value": "hard", "label": "Hard"}, {"value": "nightmare", "label": "Nightmare"}]},
+		{"key": "sc_survival_seconds", "label": "Round length (seconds)", "type": "int", "default": 120, "min": 10, "max": 900, "step": 5},
+		{"key": "sc_warmup_seconds", "label": "Warmup (seconds)", "type": "int", "default": 12, "min": 0, "max": 300, "step": 1},
+		{"key": "sc_team_count", "label": "Teams", "type": "int", "default": 2, "min": 2, "max": 6, "step": 1},
+		{"key": "sc_allow_team_choice", "label": "Players choose their team", "type": "bool", "default": true},
+		{"key": "sc_friendly_fire", "label": "Friendly fire", "type": "bool", "default": false},
+		{"key": "sc_player_health", "label": "Player health", "type": "int", "default": 100, "min": 1, "max": 400, "step": 1},
+		{"key": "sc_special_round_chance", "label": "Special round chance (%)", "type": "int", "default": 34, "min": 0, "max": 100, "step": 1}
+	]
 }
