@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Smash Copter"
+config/project_settings_override="user://window.cfg"
 config/description="Two to six teams survive on platforms balanced on single pillars while a cannon rains props on them, then fight it out in the corners with random weapons."
 run/main_scene="res://game/sc.tscn"
 run/main_scene.template="res://addons/gs_menu/launch/gs_native_start.tscn"
@@ -39,6 +40,7 @@ texture={
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.051, 0.0588, 0.0784, 1)
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
