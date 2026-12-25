@@ -80,3 +80,5 @@
 # progress_directory: ""
 # Whether the numbers and the unlocks are reported to the backbone.
 # report_progress: false
+# The server's movement ticks go through gs-player-controller's roster walk, in gs-sim; off is each controlle...
+# native_walk: true
