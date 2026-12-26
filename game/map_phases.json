@@ -1,0 +1,16 @@
+{
+	"default": "alpha",
+	"maps": {
+		"airfield": "beta",
+		"broadside": "beta",
+		"checker": "beta",
+		"full": "beta",
+		"gauntlet": "beta",
+		"hollow": "beta",
+		"islands": "beta",
+		"ring": "beta",
+		"spine": "beta",
+		"terraces": "beta",
+		"watchtowers": "beta"
+	}
+}
