@@ -579,14 +579,28 @@ func _start_remote_workbench() -> void:
 
 func _suspend_input(suspended: bool) -> void:
 	if suspended:
-		# The button's release goes to the menu, so the aim is let go here or it sticks up.
-		_aiming = false
+		_release_held()
 
 	if _sampler != null:
 		_sampler.suspended = suspended
 
 	if player != null and player.sampler != null:
 		player.sampler.suspended = suspended
+
+
+# hot-script: runs once when a menu or focus change takes the input, never per tick
+## A menu, chat or another window eats the button's release, so what is held is let go here or it stays down (fire behind the menu).
+func _release_held() -> void:
+	_firing = false
+	_alt = false
+	_reloading = false
+	_aiming = false
+
+
+# hot-script: runs once when a menu or focus change takes the input, never per tick
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_release_held()
 
 
 ## The sampled command, on a connected client, once per tick the clock says has passed.
