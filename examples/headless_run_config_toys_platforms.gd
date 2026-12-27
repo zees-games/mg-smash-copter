@@ -331,6 +331,56 @@ func _test_a_platform_collapses() -> void:
 	_finished()
 
 
+## The roster rows leave everybody where the per-player loop does.
+func _test_the_rows() -> void:
+	_section("the roster rows move everybody as the per-player loop does")
+
+	var rows_script := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_rows.gd"
+	if not ResourceLoader.exists(rows_script) or not ClassDB.class_exists(&"GSSimRosterLanes"):
+		print("  (no roster rows in this addon pin: the per-player loop is what runs)")
+		return
+
+	var rows: GDScript = load(rows_script)
+	var native_before: int = rows.get(&"native_rows")
+	var by_rows := await _walk_six(true)
+	_check(int(rows.get(&"native_rows")) > native_before, "the rows ran", str(rows.get(&"native_rows")))
+	var by_loop := await _walk_six(false)
+	var apart := 0.0
+
+	for i in range(by_rows.size()):
+		apart = maxf(apart, by_rows[i].distance_to(by_loop[i]))
+
+	_check(apart < 0.02, "and they end where the per-player loop puts them", "%.4f m apart" % apart)
+	_finished()
+
+
+## Six players walking their own headings for two seconds; where they end.
+func _walk_six(native_walk: bool) -> PackedVector3Array:
+	var game := await _world(func(config: ScConfig) -> void: config.native_walk = native_walk)
+	var walkers: Array[ScPlayer] = []
+
+	for i in range(6):
+		walkers.append(game.add_player(StringName("walker%d" % i), "Walker %d" % i))
+
+	await _step(game, 30)
+
+	for i in range(walkers.size()):
+		var command := GSFpsCommand.new()
+		command.yaw = 60.0 * i
+		command.move = Vector2(0.0, 0.4)
+		walkers[i].controller.apply_command(command)
+
+	await _step(game, TICK_RATE)
+
+	var ends := PackedVector3Array()
+
+	for walker in walkers:
+		ends.append(walker.controller.state.position)
+
+	await _dispose(game)
+	return ends
+
+
 func _test_the_carry() -> void:
 	_section("a leaning platform carries what is standing on it")
 

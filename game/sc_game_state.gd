@@ -13,6 +13,7 @@ const ScPlatforms := preload("sc_platforms.gd")
 const ScPlayer := preload("sc_player.gd")
 const ScSpawnEdit := preload("sc_spawn_edit.gd")
 const ScProgress := preload("sc_progress.gd")
+const ScRows := preload("sc_rows.gd")
 const ScSpecials := preload("sc_specials.gd")
 const ScSpectate := preload("sc_spectate.gd")
 
@@ -197,6 +198,8 @@ var view_rules: GSPlayerViewRules = GSPlayerViewRules.new()
 var body_rules: GSPlayerBodyRules = GSPlayerBodyRules.new()
 ## Lag-compensated hulls (`mp_solidplayers_unlag`): an `ScHullView`, set by a netcode bridge on both ends; null with no network, where nothing is lagged. Its rewind moves the bodies in `players`.
 var hull_view: RefCounted = null
+## Everybody's movement tick as one native loop; reseated when the players change.
+var rows := ScRows.new()
 ## The ambience cvars (`sc_ambient*`): bound by the module (REPLICATED), followed by a client through its link.
 var ambient_rules: GSAmbienceRules = ScAmbience.make_rules()
 ## gs-mobile's touch cvars (`sv_mobile_*`, `sv_aim_assist*`, `sv_autofire*`): bound by the module (REPLICATED), followed by a client through its link. Auto-fire and aim assist stay off (their defaults) and the overlay gets no crosshair query, so an operator turning them on changes nothing here yet.

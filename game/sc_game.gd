@@ -398,11 +398,23 @@ func simulate(delta: float) -> void:
 
 ## A tick under a cover: the bodies move, nothing else happens. A dead body is left alone.
 func _step_bodies_only(delta: float) -> void:
+	_walk(delta, true)
+
+
+## Everybody's movement: the native rows, else one player at a time. Under a cover, only the living.
+# hot-script: rows.tick is native; the loop is for custom hull views and covered ticks
+func _walk(delta: float, covered: bool) -> void:
+	if not covered and authoritative and config.native_walk and rows.ready(players, hull_view, body_rules):
+		rows.tick(_tick, delta, hull_view)
+		return
+
+	rows.release()
+
 	for id: StringName in players:
 		var body := players[id] as ScPlayer
 
-		if body.is_alive():
-			step_against_view(id, _tick, body.simulate.bind(_tick, delta))
+		if not covered or body.is_alive():
+			step_against_view(id, _tick, body.simulate.bind(_tick, delta))  # perf-lint: allow dynamic_call the per-player fallback walk, moved here
 
 
 ## One simulated tick, numbered by the netcode. What the bridge uses.
@@ -421,8 +433,7 @@ func _step(delta: float) -> void:
 	_advance_specials(delta)
 	_advance_flashlights()
 
-	for id: StringName in players:
-		step_against_view(id, _tick, (players[id] as ScPlayer).simulate.bind(_tick, delta))
+	_walk(delta, false)
 
 	if authoritative:
 		_advance_toys(delta)

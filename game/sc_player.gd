@@ -296,9 +296,16 @@ var command_stamp: Callable = Callable()
 
 
 func simulate(tick: int, delta: float) -> void:
+	if before_tick(delta):
+		step_controller(tick, delta, true)
+
+
+## The keys of this tick, before the move. False when the motor is not to run.
+# hot-script: keys and the freeze are game state, gathered once a player a tick
+func before_tick(delta: float) -> bool:
 	# The world calls this by name, so a body the load gate froze is skipped here.
 	if is_inside_tree() and not can_process():
-		return
+		return false
 
 	if sampler != null:
 		# Settling under the cover runs the body with its input off (falls, lands, no keys).
@@ -306,17 +313,39 @@ func simulate(tick: int, delta: float) -> void:
 		var sampled := sampler.sample(delta) if gate == null or gate.is_open() else GSFpsCommand.new()
 
 		if command_stamp.is_valid():
-			command_stamp.call(sampled)
+			command_stamp.call(sampled)  # perf-lint: allow dynamic_call the net's stamp on a player's own command
 
 		controller.apply_command(sampled)
 
 	# Sampled above and then dropped: those same keys are what a chopper is flown with,
 	# and the world reads the pending command out for that. Not simulating is what stops
 	# the controller writing its own answer into a transform the vehicle owns.
-	if riding:
-		return
+	return not riding
 
-	step_controller(tick, delta, true)
+
+## The top speed's share this tick: the weapon's ADS pace while the rig says it is aimed, else 1.
+# hot-script: one question to the rig a player a tick
+func pace_scale() -> float:
+	var rig := _rig()
+	var scale := rig.ads_move_scale() if rig != null else 1.0
+	return 1.0 if scale >= 1.0 else clampf(scale, 0.05, 1.0)
+
+
+## Whether the carry comes from the controller's signal; off while [ScRows] does it for everybody.
+# hot-script: runs when the rows start or stop being used, not per tick
+func hear_ticks(on: bool) -> void:
+	if on == controller.simulated.is_connected(_on_simulated):
+		return
+	if on:
+		controller.simulated.connect(_on_simulated)
+	else:
+		controller.simulated.disconnect(_on_simulated)
+
+
+## The carry by hand, after a tick the rows ran.
+# hot-script: the existing carry, one a player a tick
+func after_tick() -> void:
+	_on_simulated(0, controller.state)
 
 
 ## The motor's tick at the weapon's ADS pace while the rig says it is aimed. The server, offline and a predicting client all come through here

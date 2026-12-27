@@ -19,7 +19,7 @@ extends "headless_run_terraces.gd"
 ## `set_physics_process(false)` goes on first and every section advances the world itself.
 
 ## Sections entered, against sections that ran to their last line.
-const SECTIONS := 55
+const SECTIONS := 56
 
 ## And the total this counter cannot be.
 ##
@@ -27,7 +27,7 @@ const SECTIONS := 55
 ## checks that already ran still print ok, the ones after it never happen, and the section
 ## counter is satisfied because the section announced itself on the way in. gs-settings
 ## reported "8 sections, 63 passed, 0 failed" and exited 0 with eight checks missing.
-const CHECKS := 444
+const CHECKS := 446
 
 
 func _ready() -> void:
@@ -51,6 +51,7 @@ func _run() -> void:
 	await _test_walking_is_gentler()
 	await _test_a_platform_collapses()
 	await _test_the_carry()
+	await _test_the_rows()
 	await _test_the_cannon()
 	await _test_an_impact()
 	await _test_falling_off()
