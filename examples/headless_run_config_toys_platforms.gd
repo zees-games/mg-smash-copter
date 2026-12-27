@@ -336,14 +336,13 @@ func _test_the_rows() -> void:
 	_section("the roster rows move everybody as the per-player loop does")
 
 	var rows_script := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_rows.gd"
-	if not ResourceLoader.exists(rows_script) or not ClassDB.class_exists(&"GSSimRosterLanes"):
-		print("  (no roster rows in this addon pin: the per-player loop is what runs)")
-		return
-
-	var rows: GDScript = load(rows_script)
-	var native_before: int = rows.get(&"native_rows")
+	# A build whose pinned library has no lanes ticks each player in script, and has to end in the same place.
+	var here := ResourceLoader.exists(rows_script) and ClassDB.class_exists(&"GSSimRosterLanes")
+	var rows: GDScript = load(rows_script) if ResourceLoader.exists(rows_script) else null
+	var native_before: int = rows.get(&"native_rows") if rows != null else 0
 	var by_rows := await _walk_six(true)
-	_check(int(rows.get(&"native_rows")) > native_before, "the rows ran", str(rows.get(&"native_rows")))
+	var native_after: int = rows.get(&"native_rows") if rows != null else 0
+	_check((native_after > native_before) == here, "the rows ran wherever the library has them", "%s, %d rows" % [here, native_after - native_before])
 	var by_loop := await _walk_six(false)
 	var apart := 0.0
 
