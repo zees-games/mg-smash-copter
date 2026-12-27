@@ -360,8 +360,7 @@ func _bind_config(world: ScGame) -> GSResult:
 		return GSResult.success(null)
 	workbench = GSGameWorkbench.new()
 	workbench.name = "Workbench"
-	if ScSimHost.is_server_child():
-		ScSimHost.configure_child_workbench(workbench)
+	ScSimHost.configure_child_workbench(workbench)
 	workbench.lazy_panel = true
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"

@@ -217,7 +217,7 @@ func _live_tools_return_and_refusals(player: ScPlayer, tools: Object, services: 
 	_check(_said(respawned, "faller") or _said(PackedStringArray(respawned), "decides"),
 		"`respawn` is refused with this game's reason", " | ".join(respawned))
 
-	var given := _run_command("give Pilot rifle")
+	var given := _run_command("give_to Pilot rifle")
 	for _i in range(2):
 		await get_tree().process_frame
 	_check(_said(given, "handover"), "`give` says why weapons are not given here", " | ".join(given))

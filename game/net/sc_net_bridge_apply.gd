@@ -113,6 +113,7 @@ func _apply_toys(told: Dictionary) -> void:
 	_pair_pending_toys()
 
 
+# hot-script: round layout change only
 func _apply_layout(reader: GSNetReader) -> void:
 	var described := ScEvents.read_layout(reader)
 

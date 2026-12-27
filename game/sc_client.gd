@@ -14,7 +14,7 @@ var _sim_host: ScSimHost = null
 
 func _ready() -> void:
 	var host := ScSimHost.new()
-	if await host.run_client(self, host.server_args(_wanted_bots(), config_file)):
+	if await host.run_client(self, host.server_args(GSGameSimHost.wanted_bots(offline_bots), config_file)):
 		return
 	_sim_host = host if host.up else null
 	# First, before anything is drawn: the platform raises the loading cover (held until the
@@ -131,18 +131,7 @@ func _ragdoll_sound(id: StringName, at: Vector3, volume: float) -> void:
 		var _played := audio.on_body(id, at, volume)
 
 
-## [member offline_bots], or `-- --bots N`.
-func _wanted_bots() -> int:
-	var args := OS.get_cmdline_user_args()
-	var at := args.find("--bots")
-	if at >= 0 and at + 1 < args.size() and args[at + 1].is_valid_int():
-		return maxi(args[at + 1].to_int(), 0)
-	return offline_bots
-
-
 func _exit_tree() -> void:
-	if _sim_host != null and is_instance_valid(_sim_host):
-		_sim_host.stop()
 	# A static outlives the game: the next one the shell loads must not look for its art here.
 	ZeeModelCache.set_asset_root("res://")
 
@@ -155,7 +144,7 @@ func _start_offline() -> void:
 
 	# Enough stand-ins for a round to exist at all: two sides with somebody on each, or the
 	# elimination rule ends every round on its first tick.
-	for i in range(_wanted_bots()):
+	for i in range(GSGameSimHost.wanted_bots(offline_bots)):
 		var bot := game.add_player(
 			StringName("bot%d" % i), _bot_name(i), (i % (game.config.team_count - 1)) + 2
 		)
