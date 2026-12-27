@@ -1,5 +1,7 @@
 extends GSNetBehaviour
 
+const ScSeatWire := preload("sc_seat_wire.gd")
+
 ## What a prop replicates: where it is and how it is turned.
 ##
 ## [b]Server-authoritative and never predicted, and that is a decision rather than an
@@ -28,14 +30,9 @@ func _register_net_vars() -> void:
 	replicate(&"net_rotation", GSNetVar.Type.QUATERNION).bits(9).interpolated()
 
 
-## Authority only. The body is moved by the physics server; this copies where it ended up
-## into the replicated properties.
+## Where the physics server left the body, once on registration; every tick after that is the bridge's one call.
 func pull() -> void:
-	if not _drawable():
-		return
-
-	net_position = prop.global_position
-	net_rotation = prop.global_basis.get_rotation_quaternion()
+	ScSeatWire.pull_body(self)
 
 
 ## Whether this behaviour's body can still be asked where it is.
@@ -61,11 +58,6 @@ func _drawable() -> bool:
 ## game-buses-from-hell, which is the one path a suite that joins first never takes.
 func replicated_position() -> Vector3:
 	return net_position
-
-
-func _net_simulate(_tick: int, _delta: float) -> void:
-	if identity != null and identity.is_authoritative:
-		pull()
 
 
 ## A mirrored prop, on a snapshot. Written straight to the node: nothing here is predicted,

@@ -1,5 +1,7 @@
 extends GSNetBehaviour
 
+const ScSeatWire := preload("sc_seat_wire.gd")
+
 const ScPlatforms := preload("../sc_platforms.gd")
 
 ## What a platform replicates: two angles, a height and a state. Four numbers.
@@ -43,25 +45,9 @@ func _register_net_vars() -> void:
 	replicate(&"net_state", GSNetVar.Type.UINT).bits(2)
 
 
-## Authority only: what the model decided this tick.
+## What the model decided, once on registration; every tick after that is the bridge's one call.
 func pull() -> void:
-	if platforms == null or index < 0:
-		return
-
-	var deck := platforms.deck_at(index)
-
-	if deck == null:
-		return
-
-	net_lean_x = clampf(deck.lean.x, -0.5, 0.5)
-	net_lean_y = clampf(deck.lean.y, -0.5, 0.5)
-	net_sink = clampf(deck.sink, -64.0, 4.0)
-	net_state = deck.state
-
-
-func _net_simulate(_tick: int, _delta: float) -> void:
-	if identity != null and identity.is_authoritative:
-		pull()
+	ScSeatWire.pull_body(self)
 
 
 func _net_state_applied(_tick: int) -> void:
