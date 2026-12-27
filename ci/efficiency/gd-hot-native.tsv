@@ -1,9 +1,6 @@
 # gd-native
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-game/net/sc_copter_net.gd::_draw::hot_gdscript	8
-game/net/sc_copter_net.gd::pull::hot_gdscript	3
 game/net/sc_copter_net.gd::replicated_position::hot_gdscript	1
-game/net/sc_copter_net.gd::seat_occupied::hot_gdscript	1
 game/net/sc_event.gd::_read::hot_gdscript	2
 game/net/sc_event.gd::_type_name::hot_gdscript	1
 game/net/sc_event.gd::_validate::hot_gdscript	3
@@ -176,12 +173,6 @@ game/net/sc_player_net.gd::_net_interpolated::hot_gdscript	4
 game/net/sc_player_net.gd::_net_simulate::hot_gdscript	11
 game/net/sc_player_net.gd::_net_state_applied::hot_gdscript	8
 game/net/sc_player_net.gd::pull::hot_gdscript	13
-game/net/sc_prop_net.gd::_draw::hot_gdscript	9
-game/net/sc_prop_net.gd::_drawable::hot_gdscript	1
-game/net/sc_prop_net.gd::_net_interpolated::hot_gdscript	1
-game/net/sc_prop_net.gd::_net_simulate::hot_gdscript	2
-game/net/sc_prop_net.gd::_net_state_applied::hot_gdscript	1
-game/net/sc_prop_net.gd::pull::hot_gdscript	4
 game/net/sc_prop_net.gd::replicated_position::hot_gdscript	1
 game/net/sc_request.gd::_read::hot_gdscript	2
 game/net/sc_request.gd::_type_name::hot_gdscript	1

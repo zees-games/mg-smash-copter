@@ -1,7 +1,5 @@
 extends GSNetBehaviour
 
-const ScSeatWire := preload("sc_seat_wire.gd")
-
 ## What a prop replicates: where it is and how it is turned.
 ##
 ## [b]Server-authoritative and never predicted, and that is a decision rather than an
@@ -24,28 +22,11 @@ var net_rotation: Quaternion = Quaternion.IDENTITY
 
 
 func _register_net_vars() -> void:
+	_mirrored_as(&"prop", "sc_prop_net.gd")
 	replicate(&"net_position", GSNetVar.Type.VECTOR3_POSITION).interpolated()
 	# Smallest-three, nine bits an element. A tumbling crate's orientation does not need
 	# more: the error is under a degree, and nobody aligns a falling crate to a degree.
 	replicate(&"net_rotation", GSNetVar.Type.QUATERNION).bits(9).interpolated()
-
-
-## Where the physics server left the body, once on registration; every tick after that is the bridge's one call.
-func pull() -> void:
-	ScSeatWire.pull_body(self)
-
-
-## Whether this behaviour's body can still be asked where it is.
-##
-## [b]`is_inside_tree` as well as `is_instance_valid`, and the second is not enough.[/b] A
-## round re-lays the field from inside the netcode's own loop over replicated entities, so
-## a body taken out of the tree and queued for freeing is an entirely expected state for
-## the rest of that frame — and `global_position` on one is
-## `Condition "!is_inside_tree()" is true`, with a full backtrace, once per body per tick.
-## To an operator reading a log that is indistinguishable from a crash. gs-entity guards
-## its own `position()` for exactly this reason and writes down why.
-func _drawable() -> bool:
-	return prop != null and is_instance_valid(prop) and prop.is_inside_tree()
 
 
 ## Where this body is, for anything that does not care what kind of body it is.
@@ -60,34 +41,29 @@ func replicated_position() -> Vector3:
 	return net_position
 
 
-## A mirrored prop, on a snapshot. Written straight to the node: nothing here is predicted,
-## so there is no reconciliation to spoil by moving it.
-func _net_state_applied(_tick: int) -> void:
-	_draw()
+## `GSSimBodyMirror`: reads every body into its behaviour before a snapshot and draws a client's from it. Null
+## without a gs-sim that has it.
+static var _mirror: Object = null
 
 
-## Every frame between snapshots. Without this a crate steps at the snapshot rate however
-## smoothly the interpolator did its work — the family's own "produced correctly and
-## consumed by nothing", which has cost gs-net two bugs.
-func _net_interpolated(_tick: int) -> void:
-	_draw()
+static func mirror() -> Object:
+	if _mirror == null and ClassDB.class_exists(&"GSSimBodyMirror"):
+		_mirror = ClassDB.instantiate(&"GSSimBodyMirror")
+
+	return _mirror
 
 
-func _draw() -> void:
-	if not _drawable():
-		return
+## Names what gs-sim does for this script: where the body is and how it is drawn. A script that extends it keeps its own `pull` and `_draw`.
+func _mirrored_as(shape: StringName, stock: String) -> void:
+	var native := mirror()
 
-	if identity != null and identity.is_authoritative:
-		return
+	if native != null:
+		native.call(&"bind", self, stock, shape)  # perf-lint: allow dynamic_call once per body
 
-	prop.global_position = net_position
-	prop.global_basis = Basis(net_rotation)
 
-	# A mirrored body must not be simulated locally as well. Freezing it is not cosmetic:
-	# an unfrozen [RigidBody3D] fights every position written into it, and what that looks
-	# like is a crate juddering against gravity while the packets say it is falling
-	# smoothly.
-	var body := prop as RigidBody3D
+## Reads one body now, for its announcement; the bridge reads all of them every tick.
+static func pull_now(behaviour: GSNetBehaviour) -> void:
+	var native := mirror()
 
-	if body != null and not body.freeze:
-		body.freeze = true
+	if native != null:
+		native.call(&"pull", behaviour)  # perf-lint: allow dynamic_call once per spawn

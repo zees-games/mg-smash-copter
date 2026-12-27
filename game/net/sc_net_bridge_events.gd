@@ -118,7 +118,7 @@ func _on_prop_spawned(prop: GSPropInstance) -> void:
 		return
 
 	_net_of["p%d" % prop.instance_id] = net_id
-	behaviour.pull()
+	ScPropNet.pull_now(behaviour)
 
 	_broadcast(ScEvents.Kind.PROP, ScEvents.write_prop(
 		net_id, prop.def.id, body.global_position, false
@@ -150,7 +150,7 @@ func _on_vehicle_spawned(vehicle: GSVehicleInstance) -> void:
 		return
 
 	_net_of["v%d" % vehicle.instance_id] = net_id
-	behaviour.pull()
+	ScPropNet.pull_now(behaviour)
 
 	_broadcast(ScEvents.Kind.PROP, ScEvents.write_prop(
 		net_id, vehicle.def.id, body.global_position, true

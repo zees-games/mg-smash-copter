@@ -169,7 +169,7 @@ func _finish_fall(index: int, deck: Deck) -> void:
 ##
 ## The basis is built from the normal, not two Euler angles: composing X and Z rotations depends on order, and the order that is right at five degrees is visibly wrong at fifteen.
 func _draw(deck: Deck) -> void:
-		# In the tree as well as valid: a field cleared between ticks leaves bodies out of the tree awaiting free, and writing a transform on one is an engine error. See [method ScPropNet._drawable].
+		# In the tree as well as valid: a field cleared between ticks leaves bodies out of the tree awaiting free, and writing a transform on one is an engine error.
 	if deck.body == null or not is_instance_valid(deck.body) or not deck.body.is_inside_tree():
 		return
 
@@ -207,7 +207,6 @@ func lift_at(index: int, x: float, z: float) -> float:
 	var is_now := deck.sink - (now.x * offset.x + now.z * offset.y) / now.y
 
 	return is_now - was
-
 
 
 ## Something landed on a platform. Returns what it did.
@@ -324,7 +323,6 @@ func _collapse(index: int, deck: Deck, why: StringName) -> void:
 	})
 
 
-
 ## Adopts a platform's state from the wire. Client side; see [ScPlatformNet].
 ##
 ## The collider follows the state, so the floor goes at the moment the server took it away.
@@ -357,7 +355,6 @@ func adopt(index: int, lean: Vector2, sink: float, state: int) -> void:
 			deck.body = null
 
 	_draw(deck)
-
 
 
 func describe() -> Dictionary:
