@@ -706,3 +706,12 @@ func describe() -> Dictionary:
 		"avatar": avatar.digest() if avatar != null else "stock",
 		"figure": figure.describe() if figure != null else {},
 	}
+
+
+## The id of the weapon in this player's hand now, or &"".
+func held_id() -> StringName:  # hot-script: asked once per audible step
+	var rig := _rig()
+	if rig != null and rig.arsenal != null:
+		var def := rig.arsenal.current_def()
+		return def.id if def != null else &""
+	return held_by_slot(dealt, mirror_slot) if mirrored else &""

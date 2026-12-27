@@ -3,6 +3,7 @@ extends Node
 const ScAmbience := preload("sc_ambience.gd")
 const ScNative := preload("sc_native.gd")
 const ScPaths := preload("sc_paths.gd")
+const ScPlayer := preload("sc_player.gd")
 const ScPlatforms := preload("sc_platforms.gd")
 
 ## What this game makes a noise about, and the noise, on the client.
@@ -318,6 +319,8 @@ func setup() -> GSResult:
 	steps.name = "Footsteps"
 	steps.manager = manager
 	steps.default_surface = &"concrete"
+	steps.default_gear = &"light"
+	steps.gear_of = _gear_of
 	add_child(steps)
 	ambience = GSAudioAmbience.new()
 	ambience.name = "Ambience"
@@ -348,6 +351,12 @@ func setup() -> GSResult:
 		})
 
 	return GSResult.success(null)
+
+
+# Asked only as a step plays: what that player has in hand.
+func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible step
+	var who := body as ScPlayer
+	return GSAudioStock.gear_of_weapon(who.held_id()) if who != null else &""
 
 
 ## Everybody this client knows steps, once a frame: players and bots alike.
