@@ -1,5 +1,6 @@
 extends "sc_module_vote.gd"
 
+const ScSimHost := preload("sc_sim_host.gd")
 const ScContent := preload("sc_content.gd")
 ## By path, so the game still loads on a zee-gs-weapons older than API 20.
 const ZEE_GROUPS := "res://addons/zee_weapons/zee_weapon_groups.gd"
@@ -359,6 +360,8 @@ func _bind_config(world: ScGame) -> GSResult:
 		return GSResult.success(null)
 	workbench = GSGameWorkbench.new()
 	workbench.name = "Workbench"
+	if ScSimHost.is_server_child():
+		ScSimHost.configure_child_workbench(workbench)
 	workbench.lazy_panel = true
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"

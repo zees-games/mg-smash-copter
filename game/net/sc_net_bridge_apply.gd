@@ -1,5 +1,7 @@
 extends "sc_net_bridge_events.gd"
 
+const ScLayouts := preload("../sc_layouts.gd")
+
 ## Part of [code]sc_net_bridge.gd[/code] (split for size): the client half: applying layouts, platforms, seats and the clock. Never used on its own.
 
 
@@ -117,6 +119,8 @@ func _apply_layout(reader: GSNetReader) -> void:
 	if not bool(described["ok"]) or game.platforms == null:
 		return
 
+	# Which layout this is, for what a client decides by name (the flashlight rule, the round card).
+	game.layout = ScLayouts.by_id(game.config, described["layout_id"])
 	game.config.columns = maxi(int(described["columns"]), 1)
 	game.config.rows = maxi(int(described["rows"]), 1)
 	game.config.column_pitch = float(described["column_pitch"])
