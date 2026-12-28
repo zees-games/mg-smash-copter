@@ -69,14 +69,6 @@ static func pull(behaviour: GSNetBehaviour) -> void:
 		native.call(&"pull", behaviour, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call the library is optional
 
 
-## One prop or toy, on registration.
-static func pull_body(behaviour: GSNetBehaviour) -> void:
-	var native := wire()
-
-	if native != null:
-		native.call(&"pull_bodies", {}, [behaviour])  # perf-lint: allow dynamic_call the library is optional
-
-
 ## A snapshot, onto the player it is about. A predicted player's node moves only when it is
 ## [param carried]: a rider goes where the machine does.
 static func applied(behaviour: GSNetBehaviour, tick: int, carried: bool) -> void:

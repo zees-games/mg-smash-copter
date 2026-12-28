@@ -16,7 +16,7 @@ extends GSNetBehaviour
 ## a lost packet cost nothing but a late sound. Eight bits; it wraps. game-hide-n-seek's
 ## HsToyNet, game-playlot's PlaylotToyNet and game-fatal-contact's fc_toy_net.gd are the same file.
 
-const ScSeatWire := preload("sc_seat_wire.gd")
+const ScPropNet := preload("sc_prop_net.gd")
 
 var toy: GSPropBody = null
 
@@ -27,6 +27,10 @@ var net_count: int = 0
 
 
 func _register_net_vars() -> void:
+	var native := ScPropNet.mirror()
+	if native != null:
+		native.call(&"bind", self, "sc_toy_net.gd", &"toy")  # perf-lint: allow dynamic_call once per body
+
 	replicate(&"net_position", GSNetVar.Type.VECTOR3_POSITION).interpolated()
 	# Nine bits an element, under a degree: nobody lines a ball up to a degree.
 	replicate(&"net_rotation", GSNetVar.Type.QUATERNION).bits(9).interpolated()
@@ -34,27 +38,12 @@ func _register_net_vars() -> void:
 	replicate(&"net_count", GSNetVar.Type.UINT).bits(8)
 
 
-## The toy's state into the replicated fields, once on registration; every tick after that is the bridge's one call.
+## Authority only: its state into the replicated fields, once on registration. Every tick after that the bridge has all of
+## them read in one call.
 func pull() -> void:
-	ScSeatWire.pull_body(self)
-
-
-func _net_state_applied(_tick: int) -> void:
-	_seen = true
-	_draw()
-
-
-## Every frame between snapshots, or a ball steps at the snapshot rate.
-func _net_interpolated(_tick: int) -> void:
-	_draw()
+	ScPropNet.pull_now(self)
 
 
 ## Whether a state has arrived: before one the fields are zero, and a toy posed from them would
 ## jump to the world's origin.
 var _seen: bool = false
-
-
-func _draw() -> void:
-	if not _seen or toy == null or not is_instance_valid(toy) or (identity != null and identity.is_authoritative):
-		return
-	toy.show_state(net_position, net_rotation, net_on, net_count)
