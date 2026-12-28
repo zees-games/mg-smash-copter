@@ -36,10 +36,7 @@ var _tail_rotor: Node3D = null
 
 ## How fast the disc is turning right now, so it spins up and down rather than snapping.
 var _rotor_speed: float = ROTOR_IDLE
-var _native := ScNative.new("sc_copter_body.gd")
-
-## What each native loop here stands in for.
-const SPIN_HOOKS: PackedStringArray = ["_process"]
+var _native := ScNative.new()
 
 
 func _ready() -> void:
@@ -140,24 +137,6 @@ func _build_seats() -> void:
 ## has switched it off. Nothing the simulation reads is touched here, so a player with the
 ## effect disabled simulates the same round as everybody else.
 func _process(delta: float) -> void:
-	var sim := _native.of(self, &"spin", SPIN_HOOKS)
+	var sim := _native.sim()
 	if sim != null:
 		_rotor_speed = sim.call(&"spin", self, _rotor, _tail_rotor, _rotor_speed, ROTOR_IDLE, ROTOR_FLYING, delta)  # perf-lint: allow dynamic_call one a chopper a frame
-		return
-
-	var wanted := ROTOR_IDLE
-
-	if not freeze:
-		# Spun up in proportion to how hard the machine is working, measured off what it
-		# is doing rather than off a control this node does not see: a mirrored chopper on
-		# a client has no command at all and still has to look like it is flying.
-		var effort := clampf(linear_velocity.length() / 12.0, 0.0, 1.0)
-		wanted = lerpf(ROTOR_IDLE * 2.2, ROTOR_FLYING, effort)
-
-	_rotor_speed = move_toward(_rotor_speed, wanted, 30.0 * delta)
-
-	if _rotor != null:
-		_rotor.rotate_y(_rotor_speed * delta)
-
-	if _tail_rotor != null:
-		_tail_rotor.rotate_x(_rotor_speed * 1.6 * delta)

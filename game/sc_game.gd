@@ -488,23 +488,28 @@ func _flashlight_layout_id() -> String:
 
 ## A new layout sets everybody's light by the sky's mood (a lit sky starts dark). Server side.
 func _advance_flashlights() -> void:
-	if not authoritative:
+	if not authoritative or _lights_of_all() == null:
 		return
-
-	var cfg := flashlight_conf()
 	var layout_id := _flashlight_layout_id()
+	var anew := layout_id != _flashlight_layout
+	_flashlight_layout = layout_id
+	if _lights.call(&"unlit", players, anew):  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+		_lights.call(&"light", players, ScFlashlight.starts_on(flashlight_conf(), layout_id))  # perf-lint: allow dynamic_call (on a new layout or a new player)
 
-	if layout_id != _flashlight_layout:
-		_flashlight_layout = layout_id
-		for p: ScPlayer in players.values():
-			p.flashlight_ready = false
 
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
+## gs-sim's pass over everybody's flashlight, made once.
+var _lights: Object = null
+var _lights_asked := false
 
-		if not player.flashlight_ready:
-			player.flashlight_ready = true
-			player.flashlight = ScFlashlight.starts_on(cfg, layout_id)
+
+func _lights_of_all() -> Object:
+	if _lights == null and not _lights_asked:
+		_lights_asked = true
+		if GSSim.has(&"murder_tick"):
+			_lights = ClassDB.instantiate(GSSim.MODULES[&"murder_tick"])
+		else:
+			push_error("smash copter needs gs-sim's murder_tick module")
+	return _lights
 
 
 ## A living player in the round switches their light. Refused for somebody who is out, and where the config disallows it. Server side.
