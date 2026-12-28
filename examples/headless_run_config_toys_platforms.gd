@@ -587,7 +587,6 @@ func _test_a_stand_in_aims() -> void:
 	var fastest := 0.0
 	var hit_after := -1.0
 
-	var aim: GSBotAim = null
 	var waited := NAN
 
 	# Stopped at the first hit: a kill ends the round, and the next one is a new aim.
@@ -595,8 +594,8 @@ func _test_a_stand_in_aims() -> void:
 		var yaw_before := shooter.controller.state.yaw
 		await _step(game, 1)
 		fastest = maxf(fastest, absf(wrapf(shooter.controller.state.yaw - yaw_before, -180.0, 180.0)) * TICK_RATE)
-		aim = game._bot_aim_of(shooter)
-		waited = aim.first_shot_at - aim.engaged_at
+		var aim := game.bot_aim_facts(shooter.player_id)
+		waited = aim[2] - aim[1] if aim.size() == 4 else NAN
 
 		if target.health.health < before:
 			hit_after = float(i + 1) / TICK_RATE

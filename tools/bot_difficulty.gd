@@ -198,24 +198,27 @@ func _note_first_shots() -> void:
 	for id: StringName in _game.players:
 		if not String(id).begins_with("p"):
 			continue
-		var aim: GSBotAim = _game._bot_aims.get(id)
-		if aim == null or aim.target_id < 0:
+		var aim: PackedFloat64Array = _game.bot_aim_facts(id)
+		if aim.size() != 4 or aim[0] < 0.0:
 			continue
-		var key := "%s@%.4f" % [id, aim.engaged_at]
+		var target_id := int(aim[0])
+		var engaged_at := aim[1]
+		var first_shot_at := aim[2]
+		var key := "%s@%.4f" % [id, engaged_at]
 		if not _seen_shot.has(key):
 			# Decided on the tick the engagement began, and only then.
-			if now - aim.engaged_at > 1.5 / TICK_RATE:
+			if now - engaged_at > 1.5 / TICK_RATE:
 				_seen_shot[key] = false
 				continue
 			var me: ScPlayer = _game.players[id]
 			var them: ScPlayer = null
 			for other_id: StringName in _game.players:
-				if (_game.players[other_id] as ScPlayer).entity_id == aim.target_id:
+				if (_game.players[other_id] as ScPlayer).entity_id == target_id:
 					them = _game.players[other_id]
 			_seen_shot[key] = them != null and me.eye_position().distance_to(them.eye_position()) <= max_range
-		if _seen_shot[key] != true or is_nan(aim.first_shot_at):
+		if _seen_shot[key] != true or is_nan(first_shot_at):
 			continue
-		(_tally.reactions as Array).append(aim.first_shot_at - aim.engaged_at)
+		(_tally.reactions as Array).append(first_shot_at - engaged_at)
 		_seen_shot[key] = false
 
 
