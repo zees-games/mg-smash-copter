@@ -10,10 +10,11 @@ func _advance_weapons() -> void:
 	if phase != Phase.SHOWDOWN or combat == null:
 		return
 
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-
-		if player.weapons == null or not player.is_alive():
+	if _who == null:
+		return
+	for player: ScPlayer in _who.armed(players, &""):
+		# A shot earlier in this same loop may have killed it.
+		if not player.is_alive():
 			continue
 
 		var command := weapon_command_for(player)
@@ -133,71 +134,22 @@ func weapon_command_for(player: ScPlayer) -> GSWeaponCommand:
 
 ## Turns each pilot's keys into a chopper's controls, and drops what they asked to drop.
 func _fly_choppers(delta: float) -> void:
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
+	if _who == null or ride == null or vehicles == null:
+		return
 
-		if not player.riding:
-			continue
+	# Below 0 is no crates at all.
+	var every := config.chopper_drop_interval if config.chopper_may_drop and cannon != null else -1.0
 
-		var instance_id := ride.vehicle_id_of(player.player_id)
-
-		if instance_id == 0:
-			continue
-
-		var copter := vehicles.get_vehicle(instance_id)
-
-		if copter == null or not copter.is_alive():
-			continue
-
-		# Only the pilot flies it. A passenger in the other seat is holding a rifle.
-		if copter.seat_of(player.player_id) != &"pilot":
-			continue
-
-		var pending := player.controller.current_command
-		var command := GSVehicleCommand.new()
-
-		if pending != null:
-			# The collective, which is the one control that is not where a player expects
-			# it: jump climbs and crouch descends, so the two keys that already mean up and
-			# down keep meaning up and down.
-			var up := 1.0 if pending.is_pressed(GSFpsCommand.BUTTON_JUMP) else 0.0
-			var down := 1.0 if pending.is_pressed(GSFpsCommand.BUTTON_CROUCH) else 0.0
-			command.throttle = up - down
-			command.steer = clampf(pending.move.x, -1.0, 1.0)
-			command.brake = 1.0 if pending.is_pressed(GSFpsCommand.BUTTON_WALK) else 0.0
-			command.aim_yaw = pending.yaw
-			command.aim_pitch = pending.pitch
-
-			copter.meta[ScCopter.META_CYCLIC] = Vector2(0.0, clampf(pending.move.y, -1.0, 1.0))
-
-		copter.command = command
-
-		var chassis := copter.chassis as GSVehicleChassis
-
-		if chassis != null:
-			chassis.drive(command, delta)
-
-		_advance_drop(copter, player, pending, delta)
+	for asked: Array in _who.fly(
+			players, ride._rider_vehicle, vehicles._vehicles, GSVehicleCommand, ScCopter.META_CYCLIC, _copter_drop,
+			GSFpsCommand.BUTTON_USER_0, every, delta):
+		_drop_from(asked[0], asked[1])
 
 
 ## The pilot's trigger, which drops a prop rather than firing anything: a chopper that only flies is a sightseeing
 ## tour, and one that can put a crate on somebody's platform is a second cannon with a person aiming it, which has
 ## to be overhead and so can be seen coming.
-func _advance_drop(
-	copter: GSVehicleInstance, player: ScPlayer, pending: GSFpsCommand, delta: float
-) -> void:
-	if not config.chopper_may_drop or pending == null or cannon == null:
-		return
-
-	var since := float(_copter_drop.get(copter.instance_id, 0.0)) + delta
-	_copter_drop[copter.instance_id] = since
-
-	if since < config.chopper_drop_interval:
-		return
-
-	if not pending.is_pressed(GSFpsCommand.BUTTON_USER_0):
-		return
-
+func _drop_from(copter: GSVehicleInstance, player: ScPlayer) -> void:
 	var body := copter.body()
 
 	if body == null:
