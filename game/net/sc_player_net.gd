@@ -1,6 +1,5 @@
 extends GSNetBehaviour
 
-const ScNetCommand := preload("sc_net_command.gd")
 const ScSeatWire := preload("sc_seat_wire.gd")
 const ScPlayer := preload("../sc_player.gd")
 
@@ -65,6 +64,10 @@ var _seen_warp: int = -1
 ## negative. One integer per watched player, which is what lets `ZeeWeaponNet` keep none.
 var _seen_fire_seq: int = 0
 
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = ScSeatWire.work()
+
 ## Retained, not cleared: a player whose packet was lost keeps moving in a straight line
 ## rather than stopping dead. The controller says the same of its own command.
 var last_move: GSFpsCommand = GSFpsCommand.new()
@@ -76,7 +79,7 @@ var last_slot: int = 0
 ## The aim button of the last command a peer sent (the sights up), which the body's rig and motor read.
 var last_aim: bool = false
 
-## The view the last command named ([ScNetCommand.view_lag_q], `view_back`, `view_span`) and the tick it was for: what the hull rewind moves the other players' hulls by. Retained across a lost packet like the movement; -1 is no view.
+## The view the last command named (`sc_net_command.gd` view_lag_q, `view_back`, `view_span`) and the tick it was for: what the hull rewind moves the other players' hulls by. Retained across a lost packet like the movement; -1 is no view.
 var last_view_q: int = -1
 var last_view_back: int = -1
 var last_view_span: int = 0
@@ -86,6 +89,8 @@ var last_state_tick: int = -1
 
 
 func _register_net_vars() -> void:
+	use_net_work(_work, "sc_player_net.gd")
+
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 
@@ -129,38 +134,15 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as ScNetCommand
-
-	if command != null:
-		last_move = command.move
-		last_slot = command.slot
-		last_aim = command.aim
-		last_view_q = command.view_lag_q
-		last_view_back = command.view_back
-		last_view_span = command.view_span
-		last_view_tick = command.tick
-
-		if player != null:
-			player.wanted_slot = command.slot
-			player.aiming = command.aim
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 ## On the authority the whole game ticks as one: the first behaviour through drives the world, and the bridge says all
 ## of them in one call. On a predicting client the one predicted player is all it may compute.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	else:
-		player.controller.apply_command(last_move.duplicate_command())
-		# A rider is not predicted: the machine's position comes from the server and is not reproducible. The command is
-		# still applied, because those keys ARE the collective and the pedals.
-		if not player.riding:
-			bridge.game.step_against_view(player.player_id, tick, player.step_controller.bind(tick, delta))
-		pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
 ## What the simulation left this player as.
