@@ -72,7 +72,7 @@ var platforms: ScPlatforms = null
 ## Their mass in kilograms, which is what a platform feels them as.
 var mass_kg: float = 80.0
 
-var _native := ScNative.new("sc_player.gd")
+var _native := ScNative.new()
 
 ## Whether a native loop over the players may read this one's life and speed itself. False keeps every such loop on the
 ## script, which calls the overrides.
@@ -380,81 +380,20 @@ func _tick_controller(tick: int, delta: float, served: bool) -> void:
 	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
 
 
-const CARRY_HOOKS: PackedStringArray = ["_on_simulated", "_carry_on_body"]
-
-
 ## After the move, which is the only place the carry can go.
 func _on_simulated(_tick: int, state: GSFpsState) -> void:
-	if platforms != null and platforms.has_stock_decks():
-		var sim := _native.of(self, &"carry", CARRY_HOOKS)
-		if sim != null:
-			sim.call(&"carry", self, state, platforms._by_body, platforms.decks)  # perf-lint: allow dynamic_call one a player a tick, the whole carry
-			return
-
-	global_position = state.position
-
-	standing_on = -1
-
-	if platforms == null:
+	var sim := _native.sim() if platforms != null else null
+	if sim == null:
+		global_position = state.position
+		standing_on = -1
 		return
-
-		# `ground_id` is deliberately not simulation state: [GSFpsState] documents it as a per-machine physics handle, and being carried is resolved per frame from it, not predicted (a platform's collider is moved by whichever end is authoritative).
-	var index := platforms.index_of_body(state.ground_id)
-
-	if index < 0:
-		_carry_on_body(state)
-		return
-
-	_ride_id = 0
-
-	standing_on = index
-
-	var lift := platforms.lift_at(index, state.position.x, state.position.z)
-
-	if is_zero_approx(lift):
-		return
-
-	global_position.y += lift
-
-		# Written back into the state too: the controller starts the next tick from `state.position`, so a node-only displacement is undone and the player stands still overall.
-	state.position = global_position
-	carried_metres += absf(lift)
+	sim.call(&"carry", self, state, platforms._by_body, platforms.decks)  # perf-lint: allow dynamic_call one a player a tick, the whole carry
 
 
 ## The body this player was standing on last tick, and where it was, so that a machine that
 ## has moved since takes them with it.
 var _ride_id: int = 0
 var _ride_was := Transform3D.IDENTITY
-
-
-## Carries a player standing on a body that moves: a helicopter.
-##
-## By the body's own motion over the tick: the motor sweeps against a world that stood still, so a moving floor is slid off. Platforms only move vertically ([method ScPlatforms.lift_at]); a machine flies and turns, so this is the whole transform. The first tick only remembers where the body is, or a transform against identity throws the rider to the origin.
-func _carry_on_body(state: GSFpsState) -> void:
-	var body := instance_from_id(state.ground_id) as Node3D if state.ground_id != 0 else null
-
-	if body == null or not body.has_meta(META_CARRIER):
-		_ride_id = 0
-		return
-
-	var now := body.global_transform
-
-	if _ride_id != state.ground_id:
-		_ride_id = state.ground_id
-		_ride_was = now
-		return
-
-	var moved := now * _ride_was.affine_inverse()
-	_ride_was = now
-	var carried := moved * state.position
-	var shift := carried - state.position
-
-	# A body that is only settling, or a frame where nothing moved, is not worth writing back.
-	if shift.length_squared() < 0.0000001:
-		return
-
-	global_position = carried
-	state.position = carried
 
 
 func delta_for_tick() -> float:

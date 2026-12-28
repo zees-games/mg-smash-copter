@@ -2,9 +2,6 @@ extends "sc_game_bots.gd"
 
 ## Part of [code]sc_game.gd[/code] (split for size): toys, held weapons, choppers and the reactions to props, platforms and deaths. Never used on its own.
 
-## What each native loop here stands in for.
-const WALKER_HOOKS: PackedStringArray = ["_gather_walkers_script"]
-
 
 ## One tick of everybody's weapons and what they produced. Shots are resolved HERE rather than by the rig:
 ## zee-gs-weapons returns an outcome and applies nothing (a behaviour reaching into a `GSHealth` would be a client
@@ -86,64 +83,15 @@ func clear_toys() -> void:
 signal toy_sound(id: StringName, at: Vector3, strength: float)
 
 
-## This tick's walkers against the toys, one row each, kept between ticks.
-var _push_feet := PackedVector3Array()
-var _push_velocities := PackedVector3Array()
-var _push_radii := PackedFloat64Array()
-var _push_heights := PackedFloat64Array()
-
-
-## The rows gathered this tick, in one native call; one by one with a gs-props that has no `push_all`.
-func _push_rows(box: GSPropBodyBox) -> void:
-	if box.has_method(&"push_all"): # perf-lint: allow dynamic_call one a tick; gs-props before API 15 has no push_all
-		var _pushed: int = box.call(&"push_all", _push_feet, _push_velocities, _push_radii, _push_heights) # perf-lint: allow dynamic_call one a tick
-		return
-	for i in _push_feet.size():
-		var _pushed := box.push_from(_push_feet[i], _push_velocities[i], _push_radii[i], _push_heights[i])
-
-
 ## Everybody against the toys, after they moved: a walk into a ball sends it on. Server side.
 func _advance_toys(delta: float) -> void:
 	if toys == null or toys.count() == 0:
 		return
-	if not _gather_walkers():
-		_gather_walkers_script()
-	_push_rows(toys)
+	var sim := native_loops.sim()
+	if sim != null:
+		var rows: Array = sim.call(&"walkers", players)  # perf-lint: allow all one call a tick, four packed rows back
+		var _pushed: int = toys.push_all(rows[0], rows[1], rows[2], rows[3])
 	toys.advance(delta)
-
-
-## This tick's rows in one native call. False when the script has to do it.
-func _gather_walkers() -> bool:
-	var sim := native_loops.of(self, &"walkers", WALKER_HOOKS)
-	if sim == null:
-		return false
-	var out: Array = sim.call(&"walkers", players)  # perf-lint: allow all one call a tick, four packed rows back
-	if out.size() != 4:
-		return false
-	_push_feet = out[0]
-	_push_velocities = out[1]
-	_push_radii = out[2]
-	_push_heights = out[3]
-	return true
-
-
-func _gather_walkers_script() -> void:
-	_push_feet.clear()
-	_push_velocities.clear()
-	_push_radii.clear()
-	_push_heights.clear()
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-		if not player.is_alive():
-			continue
-		var state := player.controller.state
-		var tunables := player.controller.tunables
-		var radius := tunables.radius if tunables != null else 0.35
-		var height := lerpf(tunables.stand_height, tunables.crouch_height, state.crouch_fraction) if tunables != null else 1.8
-		var _f := _push_feet.push_back(state.position)
-		var _v := _push_velocities.push_back(state.velocity)
-		var _r := _push_radii.push_back(radius)
-		var _h := _push_heights.push_back(height)
 
 
 ## A shot against the toys: the first one on its ray is pushed and the shot goes on to the

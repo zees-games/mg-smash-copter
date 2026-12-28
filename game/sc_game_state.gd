@@ -281,7 +281,7 @@ var _layout_seed: int = 0
 var _prop_velocity: Dictionary = {}
 
 ## The native twins of this world's loops over players and props.
-var native_loops := ScNative.new("sc_game.gd")
+var native_loops := ScNative.new()
 
 ## Instance ids of the choppers this round put out.
 var _copter_ids: Array[int] = []

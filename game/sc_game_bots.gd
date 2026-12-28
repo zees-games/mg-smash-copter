@@ -28,7 +28,7 @@ func _drive_bots(delta: float) -> void:
 		_bind_bot_sight()
 	var clock := PackedFloat64Array([_bot_now(), delta, float(_tick), 1.0 if showdown else 0.0,  # perf-lint: allow alloc one a tick
 		deg_to_rad(config.bot_lean_notice_degrees), config.bot_spray_metres, config.bot_advance_metres])
-	minds.call(&"drive", players, sides, decks, platforms.deck_leans(), platforms.deck_states(),  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+	minds.call(&"drive", players, sides, decks,  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
 		clock, GSBotSettings.of(self), _bot_sight if showdown else null)
 
 

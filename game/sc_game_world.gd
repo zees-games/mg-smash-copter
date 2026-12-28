@@ -3,10 +3,6 @@ extends "sc_game_toys.gd"
 ## Part of [code]sc_game.gd[/code] (split for size): special rounds, wind, quakes, platform loads, props landing and falls. Never used on its own.
 
 ## What each native loop here stands in for.
-const WIND_HOOKS: PackedStringArray = ["_apply_wind"]
-const LOAD_HOOKS: PackedStringArray = ["_load_platforms", "_load_platforms_native"]
-const LANDING_HOOKS: PackedStringArray = ["_watch_props"]
-const FALL_HOOKS: PackedStringArray = ["_watch_falls"]
 
 
 func _clear_world() -> void:
@@ -168,30 +164,9 @@ func _draw_wind_heading() -> Vector3:
 func _apply_wind(delta: float) -> void:
 	if active.wind <= 0.0:
 		return
-
-	var push := _wind_heading * active.wind
-
-	var sim := native_loops.of(self, &"wind", WIND_HOOKS)
-	if sim != null and sim.call(&"blow", props.all_props(), players, push, delta, GSFpsState.Mode.AIR):  # perf-lint: allow dynamic_call one a tick
-		return
-
-	for prop in props.all_props():
-		var body := prop.body()
-
-		if body != null and not body.freeze:
-			body.apply_central_force(push * body.mass)
-
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-
-		if player.riding or not player.is_alive():
-			continue
-
-		# Only in the air. A person leaning into a gale is still walking; a person who has
-		# just jumped between two platforms is a sail, and that is the moment the wind is
-		# supposed to be frightening.
-		if player.controller.state.mode == GSFpsState.Mode.AIR:
-			player.controller.state.velocity += push * delta
+	var sim := native_loops.sim()
+	if sim != null:
+		sim.call(&"blow", props.all_props(), players, _wind_heading * active.wind, delta, GSFpsState.Mode.AIR)  # perf-lint: allow dynamic_call one a tick
 
 
 func _advance_quake(delta: float) -> void:
@@ -212,122 +187,20 @@ func _advance_quake(delta: float) -> void:
 ## the model needs one consistent set: what tips a platform is the sum, and the sum has to be taken between one step
 ## and the next, not by whichever arrived last.
 func _load_platforms() -> void:
-	if _load_platforms_native():
+	var sim := native_loops.sim()
+	if sim == null:
 		return
-
-	platforms.begin_loads()
-
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-
-		if player.riding or not player.is_alive():
-			continue
-
-		var index := player.standing_on
-
-		if index < 0:
-			continue
-
-		platforms.add_load(
-			index,
-			player.controller.state.position,
-			player.mass_kg,
-			player.ground_speed()
-		)
-
-	for prop in props.all_props():
-		var body := prop.body()
-
-		if body == null or not prop.is_alive():
-			continue
-
-		var at := body.global_position
-		var index := platforms.index_at(at.x, at.z)
-
-		if index < 0 or not platforms.is_on(index, at, 1.8):
-			continue
-
-		# A prop is a dead weight: it contributes its mass and no motion gain. A crate
-		# sliding across a leaning platform is already making the lean worse by moving its
-		# own offset, which is the honest amount of feedback and needs no second term.
-		platforms.add_load(index, at, prop.def.mass, 0.0)
-
-
-## The same loads in one call; the loop above is its spec. False when the script has to do it.
-func _load_platforms_native() -> bool:
-	if platforms.native_field() == null:
-		return false
-
-	var sim := native_loops.of(self, &"loads", LOAD_HOOKS)
-	if sim != null:
-		var out: Array = sim.call(&"gather_loads", players, props.all_props())  # perf-lint: allow all one call a tick, five packed rows back
-		if out.size() == 5:
-			return platforms.load_all(out[0], out[1], out[2], out[3], out[4])
-
-	var riders := PackedInt32Array()
-	var rider_at := PackedVector3Array()
-	var weights := PackedFloat64Array()
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-		if player.standing_on < 0 or player.riding or not player.is_alive():
-			continue
-		riders.append(player.standing_on)
-		rider_at.append(player.controller.state.position)
-		weights.append(player.mass_kg)
-		weights.append(player.ground_speed())
-
-	var prop_at := PackedVector3Array()
-	var prop_kilos := PackedFloat64Array()
-	for prop in props.all_props():
-		var body := prop.body()
-		if body != null and prop.is_alive():
-			prop_at.append(body.global_position)
-			prop_kilos.append(prop.def.mass)
-
-	return platforms.load_all(riders, rider_at, weights, prop_at, prop_kilos)
+	var rows: Array = sim.call(&"gather_loads", players, props.all_props())  # perf-lint: allow all one call a tick, five packed rows back
+	platforms.load_all(rows)
 
 
 ## Watches everything in the air for the moment it stops being in the air: a velocity drop rather than a contact
 ## signal, because an impulse is not readable in `linear_velocity` until its step has run. It needs no contact
 ## monitoring and a headless suite can drive it by hand.
 func _watch_props(delta: float) -> void:
-	var sim := native_loops.of(self, &"landings", LANDING_HOOKS)
-	if sim != null:
-		_watch_props_native(sim, delta)
+	var sim := native_loops.sim()
+	if sim == null:
 		return
-
-	var seen: Dictionary = {}
-
-	for prop in props.all_props():
-		var body := prop.body()
-
-		if body == null or not prop.is_alive():
-			continue
-
-		var instance_id := prop.instance_id
-		seen[instance_id] = true
-
-		var was: Vector3 = _prop_velocity.get(instance_id, Vector3.ZERO)
-		var now := body.linear_velocity
-		_prop_velocity[instance_id] = now
-
-		if was.y > -config.impact_min_speed:
-			continue
-
-		# It lost most of its downward speed in one step, so something stopped it.
-		if now.y < was.y * (1.0 - config.impact_loss):
-			continue
-
-		_land(prop, body.global_position, -was.y, delta)
-
-	for key: int in _prop_velocity.keys():
-		if not seen.has(key):
-			_prop_velocity.erase(key)
-
-
-## The same watch: the walk stops at each landing and goes on after it, so what one landing did is there for the next
-## prop, as above.
-func _watch_props_native(sim: RefCounted, delta: float) -> void:
 	var all := props.all_props()
 	var from := 0
 	while true:
@@ -435,12 +308,11 @@ func _watch_falls() -> void:
 ## Who [method _watch_falls] has to look at: the riders and whoever is at the floor, found in one native call, or
 ## everybody.
 func _maybe_fallen() -> Array:  # perf-lint: allow untyped_array ids as the native side hands them
-	var sim := native_loops.of(self, &"falls", FALL_HOOKS)
-	if sim != null:
-		var out: Array = sim.call(&"fallen", players, config.kill_height + FLOOR_REACH)  # perf-lint: allow all one call a tick
-		if out.size() == 1:
-			return out[0]
-	return players.keys()
+	var sim := native_loops.sim()
+	if sim == null:
+		return []
+	var out: Array = sim.call(&"fallen", players, config.kill_height + FLOOR_REACH)  # perf-lint: allow all one call a tick
+	return out[0]
 
 
 ## A rider falls with the machine; skipping riders made the floor survivable. A rider's own position is where they
