@@ -34,24 +34,6 @@ func around(mover: StringName, tick: int, work: Callable) -> Variant:
 	return view.around(_game.body_rules, mover, _game.players, tick, work)
 
 
-## Server: [param movers]' views as the roster rows read them, four integers each: lag in quarter ticks (below 0: none), command tick, back, span.
-# hot-script: reads each mover's last command, once a tick while players are solid
-func views_of(movers: Array[StringName]) -> PackedInt64Array:
-	var out := PackedInt64Array()
-	var _sized := out.resize(movers.size() * 4)
-
-	for row in movers.size():
-		var behaviour: ScPlayerNet = _behaviour(movers[row])
-		out[row * 4] = behaviour.last_view_q if behaviour != null else -1
-
-		if behaviour != null:
-			out[row * 4 + 1] = behaviour.last_view_tick
-			out[row * 4 + 2] = behaviour.last_view_back
-			out[row * 4 + 3] = behaviour.last_view_span
-
-	return out
-
-
 ## Server, after the tick's moves: every player's feet on the wire's grid. Kept while players are solid, so turning `mp_solidplayers_unlag` on finds history already there.
 func record(tick: int) -> void:
 	if not _game.body_rules.solid:
