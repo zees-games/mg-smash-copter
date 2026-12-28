@@ -271,7 +271,7 @@ game/sc_client.gd::_suspend_input::hot_gdscript	6
 game/sc_client.gd::_wire_map_import::hot_gdscript	5
 game/sc_client_flashlight.gd::_eye_is_ours::hot_gdscript	1
 game/sc_client_flashlight.gd::_flash_audio_ref::hot_gdscript	3
-game/sc_client_flashlight.gd::_present_flashlights::hot_gdscript	38
+game/sc_client_flashlight.gd::_present_flashlights::hot_gdscript	9
 game/sc_client_hearing.gd::_fall::hot_gdscript	6
 game/sc_client_hearing.gd::_hear_collapse::hot_gdscript	5
 game/sc_client_hearing.gd::_hear_death::hot_gdscript	4

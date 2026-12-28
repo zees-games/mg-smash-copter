@@ -149,7 +149,6 @@ game/sc_client.gd::_start_offline::alloc	1
 game/sc_client.gd::_start_offline::string_build	2
 game/sc_client.gd::_start_remote_workbench::alloc	1
 game/sc_client.gd::_start_remote_workbench::string_build	1
-game/sc_client_flashlight.gd::_present_flashlights::alloc	2
 game/sc_client_hearing.gd::_hear_collapse::untyped_var	1
 game/sc_client_round.gd::_decorate_row::alloc	1
 game/sc_client_round.gd::_decorate_row::string_build	1
