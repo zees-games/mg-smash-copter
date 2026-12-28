@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+const ScRoundFrame := preload("sc_round_frame.gd")
 const ScConfig := preload("sc_config.gd")
 const ScTouch := preload("sc_touch.gd")
 const ScFigure := preload("sc_figure.gd")
@@ -601,48 +602,24 @@ var _motion: Dictionary = {}  # perf-lint: allow untyped_array the native figure
 ##
 ## Hidden for the camera's owner in first person ([param own_view]; in third person it shows where they stand), a pilot (drawn AS the chopper; `ride.carry_rider_nodes` is off so a body would stay frozen on the pad) and somebody who is out. [param team_colour] is their side's, on the torso; see [ScFigure].
 func present_body(own_view: bool, at: Vector3, team_colour: Color, batch: GSHumanoidFigureBatch = null) -> bool:
-	var shown := not own_view and not riding and is_alive()
+	return ScRoundFrame.one(self, own_view, at, team_colour, batch)
 
+
+## Makes the figure, or rebuilds it in the current avatar and [param team_colour]. gs-sim's round frame calls it when a body
+## to be drawn has none, or wears the wrong one.
+func build_figure(team_colour: Color) -> void:
 	if figure == null:
-		# Built lazily and only once there is something to show, so a client never builds a
-		# figure for its own first-person player.
-		if not shown:
-			return false
-
 		figure = ScFigure.new()
 		figure.name = "Figure"
 		add_child(figure)
 
 	var atlas := _atlas()
 
-	if figure.atlas != atlas or not figure.team_colour.is_equal_approx(team_colour):
-		# Rebuilt on a side change, which a moderator's `team` does between rounds, and on
-		# a new face — which a profile arriving after the player was seated is.
-		var height := controller.tunables.stand_height \
-			if controller != null and controller.tunables != null else 1.8
-		figure.build(height, atlas, team_colour)
+	if figure.atlas == atlas and figure.team_colour.is_equal_approx(team_colour):
+		return
 
-	figure.visible = shown
-
-	if shown:
-		_present_held()
-
-	if shown and controller != null:
-		var velocity := controller.state.velocity
-		_motion["on_floor"] = controller.state.mode == GSFpsState.Mode.GROUND
-		_motion["vertical"] = velocity.y
-		_motion["crouched"] = controller.state.crouch_fraction > 0.5
-		# The view's pitch: the upper body, the arms and the weapon follow it.
-		_motion["aim"] = deg_to_rad(controller.state.pitch)
-		figure.set_motion(_motion)
-		figure.pose(
-			at,
-			deg_to_rad(controller.state.yaw),
-			Vector2(velocity.x, velocity.z).length(),
-			batch
-		)
-
-	return shown
+	var tuned := controller != null and controller.tunables != null
+	figure.build(controller.tunables.stand_height if tuned else 1.8, atlas, team_colour)
 
 
 ## Records a weapon the server dealt them. [param round_number] is the client's round.
@@ -653,33 +630,6 @@ func note_dealt(weapon_id: StringName, round_number: int) -> void:
 
 	if not dealt.has(weapon_id):
 		dealt.append(weapon_id)
-
-
-## Tells the figure what is in this player's hand this frame, and whether it went off.
-func _present_held() -> void:
-	var rig := _rig()
-	var id := &""
-	var switching := false
-	var fired := 0
-	var kind := 0
-
-	if rig != null and rig.arsenal != null:
-		var def := rig.arsenal.current_def()
-		id = def.id if def != null else &""
-		switching = rig.arsenal.is_switching()
-		var seq := rig.fire_seq % ZeeWeaponNet.FIRE_SEQ_WRAP
-		fired = ZeeWeaponNet.uses_between(_seen_fire_seq, seq) if _seen_fire_seq >= 0 else 0
-		_seen_fire_seq = seq
-		kind = rig.fire_kind
-	elif mirrored:
-		id = held_by_slot(dealt, mirror_slot)
-		switching = mirror_switching
-		fired = mirror_fired
-		kind = mirror_fire_kind
-
-	mirror_fired = 0
-	figure.hold(id, switching)
-	figure.fired(fired, kind)
 
 
 ## Which of [param ids] is in [param slot], or nothing. The first dealt wins a shared slot,

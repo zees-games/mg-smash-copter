@@ -28,7 +28,6 @@ func toggle_view() -> void:
 	pass
 
 
-
 ## Whether this client's own player is out and watching somebody.
 func is_spectating() -> bool:
 	return player != null and game != null and game.spectate != null \
@@ -225,43 +224,15 @@ static func present_frame(
 	if p_game == null:
 		return 0
 
-	var shown := 0
+	var native := ScRoundFrame.native()
 
-	for key: StringName in p_game.players:
-		var body: ScPlayer = p_game.players[key]
+	if native == null:
+		return 0
 
-		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
-			continue
-
-		var mine := body == own
-		var at := drawn_position(body, networked and not mine)
-		var team := p_game.team_of(key)
-		var colour := Color.WHITE
-
-		if team >= 1:
-			colour = GSTeamSet.palette_colour(team - 1)
-
-		# And whoever a spectator is looking out of: a camera inside somebody's head draws the
-		# inside of their head.
-		if body.present_body((mine and first_person) or body == watched, at, colour, _figures):
-			shown += 1
-
-		# Every player's beacon, this client's own included — somebody who has been beaconed
-		# sees their ring and hears their ping too. After the interpolation, so a ring is
-		# placed where this frame draws them rather than where the last one did.
-		var _pinged := body.present_beacon(delta, at, mine)
-
-	var _posed := _figures.flush()
-	return shown
-
-
-## Where this frame draws [param body]: a [param remote] one where the interpolator put it, one
-## simulated here from `render_state` as the camera is, a rider as the machine.
-static func drawn_position(body: ScPlayer, remote: bool) -> Vector3:
-	if remote or body.riding or body.controller == null:
-		return body.global_position
-
-	return body.controller.render_state().position
+	# perf-lint: allow dynamic_call the library is optional
+	return native.call(
+		&"frame", p_game.players.values(), p_game.sides, own, watched, networked, first_person, delta, 0.0, _figures
+	)
 
 
 func _unhandled_input(event: InputEvent) -> void:

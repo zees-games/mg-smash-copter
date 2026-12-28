@@ -1,5 +1,7 @@
 extends "headless_run_base.gd"
 
+const ScRoundFrame := preload("../game/sc_round_frame.gd")
+
 ## Sections of [code]headless_run.gd[/code], part 1: shared state and helpers are in the base.
 
 
@@ -649,7 +651,7 @@ func _killcam_icon(client: ScClient, game: ScGame, victim: ScPlayer) -> void:
 	kc.now_fn = func() -> float: return clock[0]
 	kc.players_fn = func() -> Array: return game.players.values()
 	kc.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key)
-	kc.feet_fn = func(p: ScPlayer) -> Vector3: return p.global_position
+	kc.shot_fn = func() -> Dictionary: return ScRoundFrame.native().call(&"shot", game.players.values(), false, null)
 	add_child(kc)
 	client.killcam = kc
 	for weapon: StringName in [&"pistol", &""]:

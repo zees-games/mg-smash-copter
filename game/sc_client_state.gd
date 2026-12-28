@@ -1,5 +1,6 @@
 extends Node
 
+const ScRoundFrame := preload("sc_round_frame.gd")
 const ScBindings := preload("sc_bindings.gd")
 const ScAudio := preload("sc_audio.gd")
 const ScFx := preload("sc_fx.gd")

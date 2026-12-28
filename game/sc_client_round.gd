@@ -29,7 +29,7 @@ func _build_killcam() -> void:
 	killcam.name = "RoundKillcam"
 	killcam.players_fn = func() -> Array: return game.players.values() if game != null else []
 	killcam.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key) if game != null else null
-	killcam.feet_fn = func(p: ScPlayer) -> Vector3: return drawn_position(p, net != null and net.is_running() and p != player)
+	killcam.shot_fn = _killcam_shot
 	killcam.colour_fn = func(p: ScPlayer) -> Color: return _team_colour(game.team_of(p.player_id))
 	killcam.seconds_fn = func() -> float: return _killcam_sec if _killcam_sec >= 0.0 else game.config.killcam_seconds
 	killcam.hide_while_playing = [hud, chat.window if chat != null else null]
@@ -257,3 +257,14 @@ func board_snapshot() -> Dictionary:
 
 func _seconds_here() -> int:
 	return int((Time.get_ticks_msec() - _started_msec) / 1000)
+
+
+## One recorded frame of everybody, for the killcam.
+func _killcam_shot() -> Dictionary:
+	var native := ScRoundFrame.native()
+
+	if native == null or game == null:
+		return {}
+
+	# perf-lint: allow dynamic_call the library is optional
+	return native.call(&"shot", game.players.values(), net != null and net.is_running(), player)

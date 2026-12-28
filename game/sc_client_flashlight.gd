@@ -53,12 +53,11 @@ func _present_flashlights(delta: float) -> void:
 
 	flash_crowd.set_viewer(camera.global_position)
 
-	for key: Variant in game.players:
-		var other: ScPlayer = game.players[key]
-		var shown := allowed and other.flashlight and other.is_alive() and (other != player or not own_eye)
-		flash_crowd.set_lit(key, shown)
-		if shown:
-			flash_crowd.place(key, other.eye_position(), other.aim_direction())
+	var native := ScRoundFrame.native()
+
+	if native != null:
+		# perf-lint: allow dynamic_call the library is optional
+		native.call(&"lights", game.players, player, own_eye, allowed, flash_crowd)
 
 	_flash_retain -= delta
 	if _flash_retain <= 0.0:
