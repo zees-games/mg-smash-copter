@@ -12,6 +12,15 @@ A server holds 24 players by default (`max_players` in `game.yml`).
 
 This game was built with Claude Code and has had little testing with real players, so please report anything odd you run into.
 
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Players crouched with rifles on a platform](docs/shots/armed.jpg) | ![The helicopter on its pad](docs/shots/copter.jpg) |
+| The fight, weapons hot | The copter on a platform |
+| ![The platform field on its pillars](docs/shots/field.jpg) | ![The vote for the next layout](docs/shots/ballot.jpg) |
+| The platform field and, behind it, the showdown arena | The layout vote between rounds |
+
 ## Download / Getting started
 
 Download the bundle from the [Releases page](https://github.com/zees-games/mg-smash-copter/releases). It needs nothing but Godot: every addon is already inside, copied at a pinned commit. Bundles are attached from the next release on; until the Releases page lists a `-bundle.zip`, use the developer path below.
