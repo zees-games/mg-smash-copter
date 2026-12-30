@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The map: layouts, jumps, and the showdown
 
 `game/sc_layouts.gd` holds eleven arrangements of the field as documents (`full`, `checker`, `islands`, `spine`, `airfield`, `gauntlet`, `broadside`, `hollow`, and the multi-level `terraces`, `ring`, `watchtowers`), each with a blurb that is a promise; `game/sc_arena.gd` builds the sky, the floor, the tube and the showdown complex in code. What a "level" is for the nightly quota is in [design.md](design.md#what-a-level-is-for-the-nightly-quota).

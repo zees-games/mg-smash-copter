@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Bot soak
 
 `./game.sh soak [layout] [minutes]` runs `tools/soak.tscn`: four stand-ins in the real `ScGame` on one layout (a map here is a layout id: terraces by default), driven by gs-bot's `GSBotSoak` with gs-spawn's `GSSpawnWatch` for stuck and fell-out verdicts, ticked externally at 64 Hz. The platform phase is cut to 15 s so the showdown, the only phase the stand-ins walk, is most of the run; only a live stand-in in the showdown counts as a mover with a goal. Rounds run back to back. The report is `.godot/test-logs/soak-<layout>.json` plus one `SOAK {...}` line (with `rounds`, `rounds_over` and `showdown_sec`), and the exit code is 1 on failure. There is no navigation mesh, so off-nav and unreachable are off; the harness does not see this game's combat, so its kill and damage counters stay 0.

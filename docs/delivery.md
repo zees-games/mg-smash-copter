@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Pack delivery: what a delivered game may not do
 
 This game is delivered as a signed gs-cloud pack and was the first verified by a real client on a real socket against a delivered pack (gs-server-deploy's `examples/smash_client.tscn`). Three suites and every render passed on a game that would not run mounted; publishing, booting a server, rendering the delivered map and running stand-ins for twenty rounds found what is below. The family view is gs-cloud's [mounting](../../gs-cloud/docs/mounting.md) and [publishing](../../gs-cloud/docs/publishing.md); mg-buses-from-hell's [delivery.md](../../mg-buses-from-hell/docs/delivery.md) has the sixth form (an imported model's own texture dependency).

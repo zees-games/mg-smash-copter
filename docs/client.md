@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The client: camera, spectating, sound, figures, HUD, menus
 
 Built only by `ScClient`; a dedicated server draws and plays nothing.

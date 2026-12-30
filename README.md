@@ -179,5 +179,19 @@ Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
 If you made one of these assets and want it removed, open an issue.
 
+## Documentation
+
+- [`docs/bots.md`](docs/bots.md): the stand-ins: gs-bot's aim and bot_difficulty, the sc_bot_ cvars, the showdown route round the cover, the trigger per weapon, measured presets.
+- [`docs/client.md`](docs/client.md): the camera, being out, sound, figures and a gun in somebody's hand, HUD and admin overlays, settings.
+- [`docs/delivery.md`](docs/delivery.md): the pack: no class_name, rebase at definition, the seventh form and rebase_onto, models by path, the weapon pack's asset root, gravity and...
+- [`docs/design.md`](docs/design.md): what the game is and its decisions: platforms not rigid bodies, shift is a brake, the cannon's tiers and aim, the map as a description, no...
+- [`docs/history.md`](docs/history.md): bug narratives worth recognising again.
+- [`docs/map.md`](docs/map.md): layouts, jump reach both ways, islands, the throat, the layouts rebuilt to their blurbs, the showdown complex (ring cover, flanks, dais, catwalks,...
+- [`docs/netcode.md`](docs/netcode.md): authority and prediction, what crosses (platforms, layout, clock, weapon counter, dealt weapons, spectating, identity), two builds on one wire,...
+- [`docs/platforms.md`](docs/platforms.md): the platform model, integration, the normal's sign, load gain, slopes, bridges resting on lips, falls (FLOOR_REACH, the pillar layer), freeing the...
+- [`docs/services.md`](docs/services.md): moderation tools and refusals, progress and achievements, identity and admission.
+- [`docs/soak.md`](docs/soak.md): the bot soak: ./game.sh soak, what it judges, the first run's findings.
+- [`docs/testing.md`](docs/testing.md): the three suites, their rules, asserting the mechanism, renders and the audio probe, the deployment check.
+
 ## License
 MIT. See [LICENSE](LICENSE). The Kenney art is CC0, which is public domain.

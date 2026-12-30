@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Platforms, bridges and falling
 
 `game/sc_platforms.gd` is the file the game is about. Why a platform is not a rigid body is in [design.md](design.md#a-platform-is-not-a-rigid-body).

@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The design, and the decisions that shape it
 
 **The first game in the family whose antagonist is the floor.** Nothing can hurt anybody for the first two thirds of a round: no weapon, no objective, nobody to shoot. The first phase is a question about where to stand on something that leans toward you, and the only inputs a player has are where they are and how fast they move. Then the clock runs out and it becomes an ordinary team fight, between exactly the people who were good at the first half. Neither half would be much alone; the second works because its people earned their place by not falling over.
