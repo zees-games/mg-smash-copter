@@ -130,6 +130,9 @@ var config_binder: GSGameConfigBinder = null
 var profile_runtime: GSProfileRuntime = null
 
 
+static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "nobody is counted on a side")
+
+
 func ensure_runtime() -> GSProfileRuntime:
 	if profile_runtime == null:
 		profile_runtime = GSProfileRuntime.new()
@@ -281,7 +284,7 @@ var _layout_seed: int = 0
 var _prop_velocity: Dictionary = {}
 
 ## The native twins of this world's loops over players and props.
-var native_loops := ScNative.new("sc_game.gd")
+var native_loops := ScNative.new()
 
 ## Instance ids of the choppers this round put out.
 var _copter_ids: Array[int] = []
@@ -375,11 +378,8 @@ func team_of(player_id: StringName) -> int:
 
 func players_on(team: int) -> Array[ScPlayer]:
 	var out: Array[ScPlayer] = []
-
-	for id: StringName in players:
-		if int(sides.get(id, 0)) == team:
-			out.append(players[id])
-
+	if _who != null:
+		out.assign(_who.on(players, sides, team))
 	return out
 
 
@@ -399,24 +399,12 @@ func alive_count() -> int:
 	if not authoritative and remote_alive >= 0:
 		return remote_alive
 
-	var total := 0
-
-	for id: StringName in players:
-		if (players[id] as ScPlayer).is_alive():
-			total += 1
-
-	return total
+	return _who.standing(players) if _who != null else 0
 
 
 ## How many sides still have somebody up.
 func teams_alive() -> int:
-	var seen: Dictionary = {}
-
-	for id: StringName in players:
-		if (players[id] as ScPlayer).is_alive():
-			seen[int(sides.get(id, 0))] = true
-
-	return seen.size()
+	return _who.teams_standing(players, sides) if _who != null else 0
 
 
 ## Whether somebody is on at least two sides. A round with one side is an infinite loop with a scoreboard:

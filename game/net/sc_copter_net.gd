@@ -38,6 +38,8 @@ var net_occupancy: int = 0
 ## Resolving `GSNetVar.Type[spec.type]` is the game's half of that bargain and can only be
 ## done here.
 func _register_net_vars() -> void:
+	_setup_mirror(&"vehicle", "sc_copter_net.gd")
+
 	for spec in GSVehicleNetSync.specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 
@@ -48,38 +50,6 @@ func _register_net_vars() -> void:
 			declaration.interpolated()
 
 
-func pull() -> void:
-	if vehicle == null or not vehicle.is_alive():
-		return
-
-	GSVehicleNetSync.pull(vehicle, self)
-
-
 ## The vehicle layout's three floats, as the one vector everything else reads.
 func replicated_position() -> Vector3:
 	return Vector3(net_x, net_y, net_z)
-
-
-func _draw() -> void:
-	if not _drawable():
-		return
-
-	if identity != null and identity.is_authoritative:
-		return
-
-	GSVehicleNetSync.apply(prop, self)
-
-	# Frozen for the same reason a mirrored prop is: an unfrozen [RigidBody3D] fights every
-	# transform written into it, and the result is a machine juddering in the air while the
-	# packets say it is flying level. The rotor keeps turning either way — see
-	# [ScCopterBody], which drives it off the velocity rather than off a command a client
-	# does not have.
-	var rigid := prop as RigidBody3D
-
-	if rigid != null and not rigid.freeze:
-		rigid.freeze = true
-
-
-## Whether a seat is taken, from the replicated mask. What a "get in" prompt reads.
-func seat_occupied(seat_index: int) -> bool:
-	return GSVehicleNetSync.is_seat_occupied(net_occupancy, seat_index)

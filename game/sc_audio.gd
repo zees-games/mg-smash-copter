@@ -17,9 +17,6 @@ const CHANNEL := "sc.audio"
 ## be a path the stand-in always answers for.
 static var SOUND_DIR := ScPaths.rebase("res://audio")
 
-## What each native loop here stands in for.
-const CREAK_HOOKS: PackedStringArray = ["present"]
-
 
 ## The cannon firing. From the middle of the map, heard everywhere.
 const CANNON_FIRE := &"cannon_fire"
@@ -83,7 +80,7 @@ var muzzle := Vector3.INF
 
 ## deck index -> true while that platform has creaked and not yet settled back.
 var _creaking: Dictionary = {}
-var _native := ScNative.new("sc_audio.gd")
+var _native := ScNative.new()
 
 
 
@@ -454,43 +451,15 @@ func deny() -> bool:
 ## The creak, once a frame, from the leans this client already has. Returns how many platforms crossed into a creak this frame.
 ## Derived here and not sent: a client receives every platform's lean thirty times a second, and an event would tell it what its own snapshot already says.
 func present(platforms: ScPlatforms, collapse_lean: float) -> int:
-	if platforms == null or collapse_lean <= 0.0:
+	var sim := _native.sim
+	if sim == null or platforms == null or collapse_lean <= 0.0:
 		return 0
-
-	var sim := _native.of(self, &"creaks", CREAK_HOOKS) if platforms.has_stock_decks() else null
-	if sim != null:
-		var sounding: PackedInt32Array = sim.call(&"creaks", platforms.decks, _creaking, collapse_lean, CREAK_AT, CREAK_CLEARS_AT)  # perf-lint: allow all one call a frame
-		for index in sounding:
-			var _played := _at(PLATFORM_CREAK, platforms.decks[index].centre)
-		return sounding.size()
-
-	var creaked := 0
-
-	for index in range(platforms.count()):
-		var deck := platforms.deck_at(index)
-
-		if deck == null or not deck.is_standing():
-			_creaking.erase(index)
-			continue
-
-		var fraction := deck.tilt() / collapse_lean
-
-		if _creaking.has(index):
-			if fraction < CREAK_CLEARS_AT:
-				_creaking.erase(index)
-			continue
-
-		if fraction < CREAK_AT:
-			continue
-
-		_creaking[index] = true
-		creaked += 1
-
-		# Counted whether or not gs-audio plays it: the cooldown and the concurrency cap are
-		# the manager's decision about the NOISE, and what this counts is the platform.
-		var _heard := _at(PLATFORM_CREAK, deck.centre)
-
-	return creaked
+	var sounding: PackedInt32Array = sim.call(&"creaks", platforms.decks, _creaking, collapse_lean, CREAK_AT, CREAK_CLEARS_AT)  # perf-lint: allow all one call a frame
+	for index in sounding:
+		# Counted whether or not gs-audio plays it: the cooldown and the cap are the manager's decision about the
+		# noise, and what this counts is the platform.
+		var _played := _at(PLATFORM_CREAK, platforms.decks[index].centre)
+	return sounding.size()
 
 
 ## A dead body's sound (gs-player-char's ragdolls), where it landed.

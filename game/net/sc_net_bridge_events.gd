@@ -118,7 +118,7 @@ func _on_prop_spawned(prop: GSPropInstance) -> void:
 		return
 
 	_net_of["p%d" % prop.instance_id] = net_id
-	behaviour.pull()
+	ScPropNet.pull_now(behaviour)
 
 	_broadcast(ScEvents.Kind.PROP, ScEvents.write_prop(
 		net_id, prop.def.id, body.global_position, false
@@ -150,7 +150,7 @@ func _on_vehicle_spawned(vehicle: GSVehicleInstance) -> void:
 		return
 
 	_net_of["v%d" % vehicle.instance_id] = net_id
-	behaviour.pull()
+	ScPropNet.pull_now(behaviour)
 
 	_broadcast(ScEvents.Kind.PROP, ScEvents.write_prop(
 		net_id, vehicle.def.id, body.global_position, true
@@ -287,42 +287,15 @@ func ensure_game_ticked(tick: int) -> void:
 
 	_game_ticked_for = tick
 
-	for session_id in _behaviours:
-		var behaviour: ScPlayerNet = _behaviours[session_id]
-
-		# Only what a peer sent. A bot has no peer and is driven by the game itself, and an
-		# empty command applied over the top of that would stand it still.
-		if behaviour.player != null and behaviour.identity != null \
-				and behaviour.identity.owner_peer_id > 0:
-			behaviour.player.controller.apply_command(behaviour.last_move.duplicate_command())
-			behaviour.player.wanted_slot = behaviour.last_slot
-			behaviour.player.aiming = behaviour.last_aim
-
+	ScSeatWire.commands(_behaviours)
 	game.tick_once(tick)
 
 	# Every player's feet after this tick, for the next ticks' rewinds.
 	game.hull_view.record(tick)
 
-	# The toys where the physics left them, before the snapshot.
-	for behaviour: ScToyNet in _toy_nets:
-		behaviour.pull()
-
-	# After the world moved everything, before the snapshot is built: a body pulled earlier replicates last tick's
-	# place, with no error. Checked, not assumed: a behaviour lives on its body, so freeing one frees the other
-	# without telling gs-net's registry, which then logs a freed instance every tick.
-	for net_id in _bodies.keys():
-		var behaviour: Variant = _bodies[net_id]
-
-		if not is_instance_valid(behaviour):
-			_bodies.erase(net_id)
-			continue
-
-		# Out of the tree but not yet freed is the ordinary state for the rest of a frame in
-		# which a round was re-laid, and a behaviour in it has nothing to say.
-		if not (behaviour as Node).is_inside_tree():
-			continue
-
-		(behaviour as GSNetBehaviour).call(&"pull")
+	# After the world moved everything and before the snapshot is built. A freed body leaves `_bodies`, and one out of the
+	# tree (a round re-laid this frame) says nothing.
+	ScSeatWire.pull_world(_behaviours, _bodies, _toy_nets)
 
 
 ## Text for one player: a refusal, a rate limit, a command's reply. To the one person who asked, since "you are

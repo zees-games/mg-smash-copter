@@ -4,6 +4,7 @@ extends RefCounted
 ## A command names how far behind its tick the sender drew the others and the snapshot pair it drew between ([ScNetCommand.view_lag_q], `view_back`, `view_span`, kept per player as `ScPlayerNet.last_view_*`). The server answers from its per-tick ring of feet, the client from the interpolator's samples of the same two ticks, so the hull a bump meets is the same one on both.
 ## The bodies it moves are `ScGame.players` (each has its `SolidHull` from `GSPlayerBodyRules.apply_hull`). A stand-in or a player with no command sends no view and its step runs against the present.
 
+const ScRoundFrame := preload("../sc_round_frame.gd")
 const ScNetCommand := preload("sc_net_command.gd")
 const ScPlayer := preload("../sc_player.gd")
 const ScPlayerNet := preload("sc_player_net.gd")
@@ -33,24 +34,6 @@ func around(mover: StringName, tick: int, work: Callable) -> Variant:
 	return view.around(_game.body_rules, mover, _game.players, tick, work)
 
 
-## Server: [param movers]' views as the roster rows read them, four integers each: lag in quarter ticks (below 0: none), command tick, back, span.
-# hot-script: reads each mover's last command, once a tick while players are solid
-func views_of(movers: Array[StringName]) -> PackedInt64Array:
-	var out := PackedInt64Array()
-	var _sized := out.resize(movers.size() * 4)
-
-	for row in movers.size():
-		var behaviour: ScPlayerNet = _behaviour(movers[row])
-		out[row * 4] = behaviour.last_view_q if behaviour != null else -1
-
-		if behaviour != null:
-			out[row * 4 + 1] = behaviour.last_view_tick
-			out[row * 4 + 2] = behaviour.last_view_back
-			out[row * 4 + 3] = behaviour.last_view_span
-
-	return out
-
-
 ## Server, after the tick's moves: every player's feet on the wire's grid. Kept while players are solid, so turning `mp_solidplayers_unlag` on finds history already there.
 func record(tick: int) -> void:
 	if not _game.body_rules.solid:
@@ -59,12 +42,10 @@ func record(tick: int) -> void:
 	var config: Object = _game.combat.config if _game.combat != null else null
 	var max_rewind_sec: float = config.max_rewind_ms / 1000.0 if config != null else 1.0
 	view.capacity = ceili(max_rewind_sec * float(_game.tick_rate)) + 4
-	var positions := {}
+	var native := ScRoundFrame.native
 
-	for id: StringName in _game.players:
-		positions[id] = (_game.players[id] as ScPlayer).controller.state.position
-
-	view.record(tick, positions)
+	if native != null:
+		view.record(tick, native.feet_of(_game.players))
 
 
 ## Client, building a command for [param tick]: the lag and bracket as this client draws the others now, kept on [param mine] (its own behaviour) for the predicted step. Leaves none when the rules are off or the interpolator is not running yet.

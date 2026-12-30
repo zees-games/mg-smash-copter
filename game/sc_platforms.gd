@@ -91,7 +91,6 @@ func build_cells(
 ##
 ## A plank on two lips: pitch and roll follow the lips' heights, load is shared by position, and it goes when either platform does. As its own spring it pivoted on a pillar it does not have, so a runner at its end had a longer lever than at a platform edge and it leaned in mid-air. `_has_bridge` covers a platform missing at one end.
 func _rest_bridges() -> void:
-	_held_decks = -1
 	var at: Dictionary = {}
 
 	for i in range(decks.size()):
@@ -119,6 +118,8 @@ func _rest_bridges() -> void:
 		var span := _footprint(deck).x
 		_open_rail(decks[near], RAIL_SIDE_PLUS_Z, deck.centre.x, span)
 		_open_rail(decks[far], RAIL_SIDE_MINUS_Z, deck.centre.x, span)
+
+	_setup_layout()
 
 
 ## Columns and rows of the grid the field was built on, which a layout may set for itself.
@@ -168,7 +169,6 @@ func clear() -> void:
 		child.queue_free()
 
 	decks.clear()
-	_held_decks = -1
 	_by_body.clear()
 
 

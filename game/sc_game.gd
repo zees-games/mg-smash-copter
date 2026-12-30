@@ -488,23 +488,17 @@ func _flashlight_layout_id() -> String:
 
 ## A new layout sets everybody's light by the sky's mood (a lit sky starts dark). Server side.
 func _advance_flashlights() -> void:
-	if not authoritative:
+	if not authoritative or _lights == null:
 		return
-
-	var cfg := flashlight_conf()
 	var layout_id := _flashlight_layout_id()
+	var anew := layout_id != _flashlight_layout
+	_flashlight_layout = layout_id
+	if _lights.unlit(players, anew):
+		_lights.light(players, ScFlashlight.starts_on(flashlight_conf(), layout_id))
 
-	if layout_id != _flashlight_layout:
-		_flashlight_layout = layout_id
-		for p: ScPlayer in players.values():
-			p.flashlight_ready = false
 
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-
-		if not player.flashlight_ready:
-			player.flashlight_ready = true
-			player.flashlight = ScFlashlight.starts_on(cfg, layout_id)
+## gs-sim's pass over everybody's flashlight, made once.
+var _lights: RefCounted = GSNativeHooks.make(&"GSSimMurderTick", "nobody's flashlight changes by itself")
 
 
 ## A living player in the round switches their light. Refused for somebody who is out, and where the config disallows it. Server side.

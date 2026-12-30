@@ -41,7 +41,7 @@ var _cooldown: float = 0.0
 
 ## Prop instance id -> seconds it has been in the world.
 var _ages: Dictionary = {}
-var _native := ScNative.new("sc_cannon.gd")
+var _native := ScNative.new()
 
 ## Whether the last shot was held for the prop budget, so the log says so on the edge
 ## rather than once a shot.
@@ -55,9 +55,6 @@ var _said_refused: bool = false
 
 var shots_fired: int = 0
 var props_launched: int = 0
-
-## What each native loop here stands in for.
-const AGE_HOOKS: PackedStringArray = ["_age_props"]
 
 
 func _ready() -> void:
@@ -335,26 +332,11 @@ func _gravity(active: ScSpecials.Active) -> float:
 ## Takes away anything that has been in the world too long.
 ## Counted in simulated seconds advanced by the host, never a wall clock: a bad server second would clear the map early and the same round replayed would differ.
 func _age_props(delta: float) -> void:
-	if props == null:
+	var sim := _native.sim
+	if props == null or sim == null:
 		return
-
-	var sim := _native.of(self, &"age", AGE_HOOKS)
-	if sim != null:
-		var old: PackedInt64Array = sim.call(&"age", _ages, delta, config.prop_life_seconds)  # perf-lint: allow all one call a tick
-		for instance_id in old:
-			_expire(instance_id)
-		return
-
-	var expired: Array[int] = []
-
-	for key: int in _ages:
-		var age := float(_ages[key]) + delta
-		_ages[key] = age
-
-		if age >= config.prop_life_seconds:
-			expired.append(key)
-
-	for instance_id in expired:
+	var old: PackedInt64Array = sim.call(&"age", _ages, delta, config.prop_life_seconds)  # perf-lint: allow all one call a tick
+	for instance_id in old:
 		_expire(instance_id)
 
 

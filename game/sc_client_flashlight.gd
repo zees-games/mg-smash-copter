@@ -16,54 +16,36 @@ func _flash_audio_ref() -> GSNodeRef:
 
 
 ## The light on the eye follows the server's state (but not for 0.4 s after our own switch, which is shown at once); everybody else's beam, and ours when the camera is not our eye, comes from the crowd.
-func _present_flashlights(delta: float) -> void:
+func _present_flashlights() -> void:
 	if camera == null or player == null or game == null:
 		return
+	if flash == null or not is_instance_valid(flash) or flash_crowd == null:
+		_make_flashlights()
 
-	var cfg := game.flashlight_conf()
-	var layout_id := String(game.layout.id) if game.layout != null else ""
-	var allowed := GSFlashlightRules.allowed_on(cfg, layout_id)
+	var own_eye := _eye_is_ours()
+	var allowed: bool = _eye_light != null and _eye_light.step(flash, flash_crowd, player, game.players, camera, own_eye, String(game.layout.id) if game.layout != null else "", _flash_msec)
+	var native := ScRoundFrame.native
+	if native != null:
+		native.lights(game.players, player, own_eye, allowed, flash_crowd)
 
+
+## The light on the eye and the crowd that draws everybody else's, whichever is missing.
+func _make_flashlights() -> void:
 	if flash == null or not is_instance_valid(flash):
 		flash = GSFlashlight.new()
 		flash.name = "Flashlight"
-		flash.config = cfg
+		flash.config = game.flashlight_conf()
 		flash.handle_input = false
 		flash.authoritative = false
 		flash.audio = _flash_audio_ref()
 		flash.switch_requested.connect(_on_flash_switch)
 		camera.add_child(flash)
-
-	flash.allowed = allowed
-
 	if flash_crowd == null:
 		flash_crowd = GSFlashlightCrowd.new()
 		flash_crowd.name = "Flashlights"
-		flash_crowd.config = cfg
+		flash_crowd.config = game.flashlight_conf()
 		flash_crowd.audio = _flash_audio_ref()
 		add_child(flash_crowd)
-
-	var own_eye := _eye_is_ours()
-	var lit := player.flashlight and player.is_alive() and not is_spectating()
-
-	if own_eye and Time.get_ticks_msec() - _flash_msec > 400:
-		flash.apply_state({"on": lit})
-	elif not own_eye:
-		flash.apply_state({"on": false})
-
-	flash_crowd.set_viewer(camera.global_position)
-
-	for key: Variant in game.players:
-		var other: ScPlayer = game.players[key]
-		var shown := allowed and other.flashlight and other.is_alive() and (other != player or not own_eye)
-		flash_crowd.set_lit(key, shown)
-		if shown:
-			flash_crowd.place(key, other.eye_position(), other.aim_direction())
-
-	_flash_retain -= delta
-	if _flash_retain <= 0.0:
-		_flash_retain = 2.0
-		flash_crowd.retain(game.players.keys())
 
 
 ## Our own switch: shown at once, asked of the server (or done here, offline).

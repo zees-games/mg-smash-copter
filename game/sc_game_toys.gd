@@ -2,21 +2,16 @@ extends "sc_game_bots.gd"
 
 ## Part of [code]sc_game.gd[/code] (split for size): toys, held weapons, choppers and the reactions to props, platforms and deaths. Never used on its own.
 
-## What each native loop here stands in for.
-const WALKER_HOOKS: PackedStringArray = ["_gather_walkers_script"]
-
 
 ## One tick of everybody's weapons and what they produced. Shots are resolved HERE rather than by the rig:
 ## zee-gs-weapons returns an outcome and applies nothing (a behaviour reaching into a `GSHealth` would be a client
 ## deciding who dies), and this game hands outcomes to gs-combat.
 func _advance_weapons() -> void:
-	if phase != Phase.SHOWDOWN or combat == null:
+	if phase != Phase.SHOWDOWN or combat == null or _who == null:
 		return
-
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-
-		if player.weapons == null or not player.is_alive():
+	for player: ScPlayer in _who.armed(players, &""):
+		# A shot earlier in this same loop may have killed it.
+		if not player.is_alive():
 			continue
 
 		var command := weapon_command_for(player)
@@ -86,64 +81,13 @@ func clear_toys() -> void:
 signal toy_sound(id: StringName, at: Vector3, strength: float)
 
 
-## This tick's walkers against the toys, one row each, kept between ticks.
-var _push_feet := PackedVector3Array()
-var _push_velocities := PackedVector3Array()
-var _push_radii := PackedFloat64Array()
-var _push_heights := PackedFloat64Array()
-
-
-## The rows gathered this tick, in one native call; one by one with a gs-props that has no `push_all`.
-func _push_rows(box: GSPropBodyBox) -> void:
-	if box.has_method(&"push_all"): # perf-lint: allow dynamic_call one a tick; gs-props before API 15 has no push_all
-		var _pushed: int = box.call(&"push_all", _push_feet, _push_velocities, _push_radii, _push_heights) # perf-lint: allow dynamic_call one a tick
-		return
-	for i in _push_feet.size():
-		var _pushed := box.push_from(_push_feet[i], _push_velocities[i], _push_radii[i], _push_heights[i])
-
-
 ## Everybody against the toys, after they moved: a walk into a ball sends it on. Server side.
 func _advance_toys(delta: float) -> void:
-	if toys == null or toys.count() == 0:
+	if toys == null or toys.count() == 0 or native_loops.sim == null:
 		return
-	if not _gather_walkers():
-		_gather_walkers_script()
-	_push_rows(toys)
+	var rows: Array[Variant] = native_loops.sim.walkers(players)
+	var _pushed: int = toys.push_all(rows[0], rows[1], rows[2], rows[3])
 	toys.advance(delta)
-
-
-## This tick's rows in one native call. False when the script has to do it.
-func _gather_walkers() -> bool:
-	var sim := native_loops.of(self, &"walkers", WALKER_HOOKS)
-	if sim == null:
-		return false
-	var out: Array = sim.call(&"walkers", players)  # perf-lint: allow all one call a tick, four packed rows back
-	if out.size() != 4:
-		return false
-	_push_feet = out[0]
-	_push_velocities = out[1]
-	_push_radii = out[2]
-	_push_heights = out[3]
-	return true
-
-
-func _gather_walkers_script() -> void:
-	_push_feet.clear()
-	_push_velocities.clear()
-	_push_radii.clear()
-	_push_heights.clear()
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-		if not player.is_alive():
-			continue
-		var state := player.controller.state
-		var tunables := player.controller.tunables
-		var radius := tunables.radius if tunables != null else 0.35
-		var height := lerpf(tunables.stand_height, tunables.crouch_height, state.crouch_fraction) if tunables != null else 1.8
-		var _f := _push_feet.push_back(state.position)
-		var _v := _push_velocities.push_back(state.velocity)
-		var _r := _push_radii.push_back(radius)
-		var _h := _push_heights.push_back(height)
 
 
 ## A shot against the toys: the first one on its ray is pushed and the shot goes on to the
@@ -185,71 +129,22 @@ func weapon_command_for(player: ScPlayer) -> GSWeaponCommand:
 
 ## Turns each pilot's keys into a chopper's controls, and drops what they asked to drop.
 func _fly_choppers(delta: float) -> void:
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
+	if _who == null or ride == null or vehicles == null:
+		return
 
-		if not player.riding:
-			continue
+	# Below 0 is no crates at all.
+	var every := config.chopper_drop_interval if config.chopper_may_drop and cannon != null else -1.0
 
-		var instance_id := ride.vehicle_id_of(player.player_id)
-
-		if instance_id == 0:
-			continue
-
-		var copter := vehicles.get_vehicle(instance_id)
-
-		if copter == null or not copter.is_alive():
-			continue
-
-		# Only the pilot flies it. A passenger in the other seat is holding a rifle.
-		if copter.seat_of(player.player_id) != &"pilot":
-			continue
-
-		var pending := player.controller.current_command
-		var command := GSVehicleCommand.new()
-
-		if pending != null:
-			# The collective, which is the one control that is not where a player expects
-			# it: jump climbs and crouch descends, so the two keys that already mean up and
-			# down keep meaning up and down.
-			var up := 1.0 if pending.is_pressed(GSFpsCommand.BUTTON_JUMP) else 0.0
-			var down := 1.0 if pending.is_pressed(GSFpsCommand.BUTTON_CROUCH) else 0.0
-			command.throttle = up - down
-			command.steer = clampf(pending.move.x, -1.0, 1.0)
-			command.brake = 1.0 if pending.is_pressed(GSFpsCommand.BUTTON_WALK) else 0.0
-			command.aim_yaw = pending.yaw
-			command.aim_pitch = pending.pitch
-
-			copter.meta[ScCopter.META_CYCLIC] = Vector2(0.0, clampf(pending.move.y, -1.0, 1.0))
-
-		copter.command = command
-
-		var chassis := copter.chassis as GSVehicleChassis
-
-		if chassis != null:
-			chassis.drive(command, delta)
-
-		_advance_drop(copter, player, pending, delta)
+	for asked: Array in _who.fly(
+			players, ride._rider_vehicle, vehicles._vehicles, GSVehicleCommand, ScCopter.META_CYCLIC, _copter_drop,
+			GSFpsCommand.BUTTON_USER_0, every, delta):
+		_on_drop_asked(asked[0], asked[1])
 
 
 ## The pilot's trigger, which drops a prop rather than firing anything: a chopper that only flies is a sightseeing
 ## tour, and one that can put a crate on somebody's platform is a second cannon with a person aiming it, which has
 ## to be overhead and so can be seen coming.
-func _advance_drop(
-	copter: GSVehicleInstance, player: ScPlayer, pending: GSFpsCommand, delta: float
-) -> void:
-	if not config.chopper_may_drop or pending == null or cannon == null:
-		return
-
-	var since := float(_copter_drop.get(copter.instance_id, 0.0)) + delta
-	_copter_drop[copter.instance_id] = since
-
-	if since < config.chopper_drop_interval:
-		return
-
-	if not pending.is_pressed(GSFpsCommand.BUTTON_USER_0):
-		return
-
+func _on_drop_asked(copter: GSVehicleInstance, player: ScPlayer) -> void:
 	var body := copter.body()
 
 	if body == null:

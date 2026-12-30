@@ -1,5 +1,7 @@
 extends "headless_run_base.gd"
 
+const ScRoundFrame := preload("../game/sc_round_frame.gd")
+
 ## Sections of [code]headless_run.gd[/code], part 1: shared state and helpers are in the base.
 
 
@@ -585,7 +587,6 @@ func _test_a_stand_in_aims() -> void:
 	var fastest := 0.0
 	var hit_after := -1.0
 
-	var aim: GSBotAim = null
 	var waited := NAN
 
 	# Stopped at the first hit: a kill ends the round, and the next one is a new aim.
@@ -593,8 +594,8 @@ func _test_a_stand_in_aims() -> void:
 		var yaw_before := shooter.controller.state.yaw
 		await _step(game, 1)
 		fastest = maxf(fastest, absf(wrapf(shooter.controller.state.yaw - yaw_before, -180.0, 180.0)) * TICK_RATE)
-		aim = game._bot_aim_of(shooter)
-		waited = aim.first_shot_at - aim.engaged_at
+		var aim := game.bot_aim_facts(shooter.player_id)
+		waited = aim[2] - aim[1] if aim.size() == 4 else NAN
 
 		if target.health.health < before:
 			hit_after = float(i + 1) / TICK_RATE
@@ -649,7 +650,7 @@ func _killcam_icon(client: ScClient, game: ScGame, victim: ScPlayer) -> void:
 	kc.now_fn = func() -> float: return clock[0]
 	kc.players_fn = func() -> Array: return game.players.values()
 	kc.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key)
-	kc.feet_fn = func(p: ScPlayer) -> Vector3: return p.global_position
+	kc.shot_fn = func() -> Dictionary: return ScRoundFrame.native.call(&"shot", game.players.values(), false, null)
 	add_child(kc)
 	client.killcam = kc
 	for weapon: StringName in [&"pistol", &""]:

@@ -1,5 +1,6 @@
 extends Node
 
+const ScRoundFrame := preload("sc_round_frame.gd")
 const ScBindings := preload("sc_bindings.gd")
 const ScAudio := preload("sc_audio.gd")
 const ScFx := preload("sc_fx.gd")
@@ -45,7 +46,8 @@ var game: ScGame = null
 var flash: GSFlashlight = null
 var flash_crowd: GSFlashlightCrowd = null
 var _flash_msec := -100000
-var _flash_retain := 0.0
+## gs-sim's `GSSimEyeLight`: our own light follows the server, and players who left lose theirs.
+var _eye_light: RefCounted = GSNativeHooks.make(&"GSSimEyeLight", "the flashlight does not follow the server")
 ## Asks a server whether this player may edit it (sv_workbench_remote); null offline.
 var workbench_remote: GSGameWorkbenchRemoteClient = null
 ## The tuning panel's host: F9 solo, the admin's remote panel on a server that allows it.

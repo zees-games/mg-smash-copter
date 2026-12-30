@@ -1,6 +1,7 @@
 extends Node
 
 const ScPlayer := preload("sc_player.gd")
+const ScRoundFrame := preload("sc_round_frame.gd")
 const ScWeaponIcons := preload("sc_weapon_icons.gd")
 
 ## The killcam at a round's end (client side): every drawn frame goes into gs-replay's
@@ -21,8 +22,8 @@ var players_fn: Callable = Callable()
 ## `func(key: StringName) -> ScPlayer` or null.
 var player_for_fn: Callable = Callable()
 
-## `func(p: ScPlayer) -> Vector3`: where this frame draws the player's feet.
-var feet_fn: Callable = Callable()
+## Answers one frame of every player: gs-sim's round frame `shot`.
+var shot_fn: Callable = Callable()
 
 ## `func(p: ScPlayer) -> Color`: the colour of the player's side.
 var colour_fn: Callable = func(_p: Node) -> Color: return Color.WHITE
@@ -37,6 +38,7 @@ var now_fn: Callable = func() -> float: return Time.get_ticks_usec() / 1000000.0
 var hide_while_playing: Array = []
 
 var buffer := GSKillcamBuffer.new()
+var _figures := GSHumanoidFigureBatch.new()
 var killcam: GSKillcam = null
 var camera: Camera3D = null
 
@@ -132,24 +134,8 @@ func _player(key: StringName) -> Node:
 
 
 func _record() -> void:
-	if not players_fn.is_valid():
-		return
-	var shot := {}
-	for p: Node in players_fn.call():
-		var row := _state_of(p)
-		if not row.is_empty():
-			shot[String(p.get(&"player_id"))] = row
-	var _kept := buffer.push_frame(now_fn.call(), shot)
-
-
-# [feet, yaw, pitch, alive, ground speed]: where the body was drawn, not where the tick put it.
-func _state_of(p: Node) -> Array:
-	var controller: Object = p.get(&"controller")
-	if controller == null or not feet_fn.is_valid():
-		return []
-	var st: GSFpsState = controller.get(&"state")
-	var speed := Vector2(st.velocity.x, st.velocity.z).length()
-	return [feet_fn.call(p), st.yaw, st.pitch, bool(p.call(&"is_alive")), speed]
+	if shot_fn.is_valid():
+		var _kept := buffer.push_frame(now_fn.call(), shot_fn.call())
 
 
 func _on_started(_kill: Dictionary) -> void:
@@ -169,60 +155,33 @@ func _on_started(_kill: Dictionary) -> void:
 
 
 func _apply(s: Dictionary) -> void:
-	var a: Dictionary = s["a"]
-	var b: Dictionary = s["b"]
-	var alpha: float = s["alpha"]
+	var native := ScRoundFrame.native
+
+	if native == null or not players_fn.is_valid():
+		return
+
 	var subject := String(killcam.kill()["data"].get("subject", ""))
 	var victim := String(killcam.kill()["data"].get("victim", ""))
 	var behind := int(camera_mode_fn.call()) == GSKillViewRules.Camera.BEHIND
-	var eye := Transform3D.IDENTITY
-	var target: Variant = null
-	var seen := false
+
 	if not camera.current:
 		camera.make_current()
-	for id: Variant in b:
-		var p := _player(StringName(String(id)))
-		if p == null:
-			continue
-		var rb: Array = b[id]
-		var ra: Array = a.get(id, rb)
-		var feet: Vector3 = (ra[0] as Vector3).lerp(rb[0], alpha)
-		var yaw := rad_to_deg(lerp_angle(deg_to_rad(ra[1]), deg_to_rad(rb[1]), alpha))
-		var pitch := lerpf(ra[2], rb[2], alpha)
-		var alive: bool = rb[3] if alpha >= 0.5 else ra[3]
-		if String(id) == subject:
-			eye = Transform3D(Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(yaw), 0.0)), feet + Vector3(0.0, ScPlayer.EYE_HEIGHT, 0.0))
-			seen = true
-			# Behind the killer its own body is in shot, so it is drawn.
-			_place_body(p, feet, yaw, behind, pitch if behind else 0.0, lerpf(ra[4], rb[4], alpha) if behind else 0.0)
-		else:
-			if victim != "" and String(p.get(&"display_name")) == victim:
-				target = feet + Vector3(0.0, 1.2, 0.0)
-			_place_body(p, feet, yaw, alive, pitch, lerpf(ra[4], rb[4], alpha))
-	if seen:
-		if _framing == null:
-			_framing = GSKillcamFraming.new(camera.get_world_3d() if is_inside_tree() else null, world_mask)
-		_framing.probe.collision_mask = world_mask
-		var v := _framing.place(int(camera_mode_fn.call()), eye, _base_fov, target, get_process_delta_time())
-		camera.global_transform = v["transform"]
-		camera.fov = v["fov"]
 
+	var put: Array = native.replay(
+		players_fn.call(), s["a"], s["b"], s["alpha"], subject, victim, behind, _touched, colour_fn,
+		get_process_delta_time(), _figures
+	)
 
-func _place_body(p: Node, feet: Vector3, yaw: float, shown: bool, pitch: float, speed: float) -> void:
-	var figure: Node3D = p.get(&"figure")
-	if figure == null and shown:
-		# Builds the figure the way a normal frame would, then this frame's pose overrides it.
-		var _built: Variant = p.call(&"present_body", false, feet, colour_fn.call(p))
-		figure = p.get(&"figure")
-	if figure == null:
+	if not put[0]:
 		return
-	if not _touched.has(p):
-		_touched[p] = [figure.transform, figure.visible]
-	figure.visible = shown
-	if not shown:
-		return
-	figure.call(&"set_motion", {"on_floor": true, "aim": deg_to_rad(pitch)})
-	figure.call(&"pose", feet, deg_to_rad(yaw), speed)
+
+	if _framing == null:
+		_framing = GSKillcamFraming.new(camera.get_world_3d() if is_inside_tree() else null, world_mask)
+
+	_framing.probe.collision_mask = world_mask
+	var v := _framing.place(int(camera_mode_fn.call()), put[1], _base_fov, put[2], get_process_delta_time())
+	camera.global_transform = v["transform"]
+	camera.fov = v["fov"]
 
 
 func _on_finished(skipped: bool) -> void:

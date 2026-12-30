@@ -1,5 +1,7 @@
 extends GSNetBehaviour
 
+const ScPropNet := preload("sc_prop_net.gd")
+
 const ScPlatforms := preload("../sc_platforms.gd")
 
 ## What a platform replicates: two angles, a height and a state. Four numbers.
@@ -30,6 +32,10 @@ var net_state: int = 0
 
 
 func _register_net_vars() -> void:
+	var native := ScPropNet.mirror
+	if native != null:
+		native.call(&"bind", self, "sc_platform_net.gd", &"platform")
+
 	# [b]The range is a shade past what a platform can actually reach, and that is
 	# deliberate.[/b] A quantised value is decoded against its declared range, so a lean
 	# that saturated at the collapse angle would make every platform that is about to go
@@ -43,40 +49,7 @@ func _register_net_vars() -> void:
 	replicate(&"net_state", GSNetVar.Type.UINT).bits(2)
 
 
-## Authority only: what the model decided this tick.
+## Authority only: its state into the replicated fields, once on registration. Every tick after that the bridge has all of
+## them read in one call.
 func pull() -> void:
-	if platforms == null or index < 0:
-		return
-
-	var deck := platforms.deck_at(index)
-
-	if deck == null:
-		return
-
-	net_lean_x = clampf(deck.lean.x, -0.5, 0.5)
-	net_lean_y = clampf(deck.lean.y, -0.5, 0.5)
-	net_sink = clampf(deck.sink, -64.0, 4.0)
-	net_state = deck.state
-
-
-func _net_simulate(_tick: int, _delta: float) -> void:
-	if identity != null and identity.is_authoritative:
-		pull()
-
-
-func _net_state_applied(_tick: int) -> void:
-	_draw()
-
-
-func _net_interpolated(_tick: int) -> void:
-	_draw()
-
-
-func _draw() -> void:
-	if platforms == null or index < 0:
-		return
-
-	if identity != null and identity.is_authoritative:
-		return
-
-	platforms.adopt(index, Vector2(net_lean_x, net_lean_y), net_sink, net_state)
+	ScPropNet.pull_now(self)

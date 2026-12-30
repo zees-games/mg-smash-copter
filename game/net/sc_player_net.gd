@@ -1,6 +1,6 @@
 extends GSNetBehaviour
 
-const ScNetCommand := preload("sc_net_command.gd")
+const ScSeatWire := preload("sc_seat_wire.gd")
 const ScPlayer := preload("../sc_player.gd")
 
 ## What a networked player replicates: the movement state, their health, and whether they are flying.
@@ -64,6 +64,10 @@ var _seen_warp: int = -1
 ## negative. One integer per watched player, which is what lets `ZeeWeaponNet` keep none.
 var _seen_fire_seq: int = 0
 
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = ScSeatWire.player_work
+
 ## Retained, not cleared: a player whose packet was lost keeps moving in a straight line
 ## rather than stopping dead. The controller says the same of its own command.
 var last_move: GSFpsCommand = GSFpsCommand.new()
@@ -75,7 +79,7 @@ var last_slot: int = 0
 ## The aim button of the last command a peer sent (the sights up), which the body's rig and motor read.
 var last_aim: bool = false
 
-## The view the last command named ([ScNetCommand.view_lag_q], `view_back`, `view_span`) and the tick it was for: what the hull rewind moves the other players' hulls by. Retained across a lost packet like the movement; -1 is no view.
+## The view the last command named (`sc_net_command.gd` view_lag_q, `view_back`, `view_span`) and the tick it was for: what the hull rewind moves the other players' hulls by. Retained across a lost packet like the movement; -1 is no view.
 var last_view_q: int = -1
 var last_view_back: int = -1
 var last_view_span: int = 0
@@ -85,6 +89,8 @@ var last_state_tick: int = -1
 
 
 func _register_net_vars() -> void:
+	use_net_work(_work, "sc_player_net.gd")
+
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 
@@ -128,142 +134,38 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as ScNetCommand
-
-	if command != null:
-		last_move = command.move
-		last_slot = command.slot
-		last_aim = command.aim
-		last_view_q = command.view_lag_q
-		last_view_back = command.view_back
-		last_view_span = command.view_span
-		last_view_tick = command.tick
-
-		if player != null:
-			player.wanted_slot = command.slot
-			player.aiming = command.aim
+	if _work != null:
+		_work.apply_input(self, input)
 
 
-## On the authority the whole game ticks as one, so the first behaviour through drives the whole world and the rest find it done.
-## On a predicting client the one predicted player is the whole of what it may compute; props, platforms and choppers are the server's answer.
+## On the authority the whole game ticks as one: the first behaviour through drives the world, and the bridge says all
+## of them in one call. On a predicting client the one predicted player is all it may compute.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	elif player.riding:
-		# A rider is not predicted, because a rider is not walking: the machine's position comes from the server and is not reproducible, so a controller simulating on top of it fights every snapshot.
-		# The command is still applied, because those keys ARE the collective and the pedals and must reach the server.
-		player.controller.apply_command(last_move.duplicate_command())
-	else:
-		player.controller.apply_command(last_move.duplicate_command())
-		bridge.game.step_against_view(player.player_id, tick, player.step_controller.bind(tick, delta))
-
-	pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
-## Authority only: what the simulation left this player as.
+## What the simulation left this player as.
 func pull() -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.pull(player.controller.state, self)
-
-	if player.health != null:
-		net_health = player.health.health
-
-	net_riding = player.riding
-	net_blind = player.blinded
-	net_beacon = player.beacon
-	net_flashlight = player.flashlight
-	# Server only: the client's own warp count ticks on predicted pads and replays, which reads as a mismatch.
-	if identity == null or identity.is_authoritative:
-		net_warp = player.warps & 0xF
-
-	# After the arsenal has simulated, which on this end it has: the whole world ticks before anything is pulled.
-	# A rig that does not exist yet leaves these at zero, a carrier holding nothing, which is true.
-	if player.weapons != null:
-		ZeeWeaponNet.pull(player.weapons, self)
+	if player != null:
+		ScSeatWire.pull(self)
 
 
-## The server's answer, adopted wholesale. On the owner it is the rewind half of
-## reconciliation and the predictor replays every unacknowledged command on top.
+## The server's answer, adopted wholesale: on the owner the rewind half of reconciliation. The node of a predicted
+## player is not moved, because the predictor reads it as what the client is showing.
 func _net_state_applied(tick: int) -> void:
 	if player == null:
 		return
 
-	last_state_tick = tick
-	_forget_the_path()
-	GSFpsNetSync.push(self, player.controller.state)
-	_adopt()
-
-	# NOT the node, on a predicted entity: `receive_snapshot` calls this BEFORE the predictor reconciles, which reads the node as "what the client is showing"; moving it here makes the measured error the whole replay distance.
-	# Unless they are riding: nothing is predicted to spoil, and the server's answer IS what should be shown, else the pilot watches the chopper fly away from inside their own head.
-	if identity == null or not identity.is_predicted() or player.riding:
-		player.global_position = player.controller.state.position
-
-
-## A teleport is not a movement, so the interpolator must not draw one: the showdown moves every survivor sixty metres in one tick, and the blend would sweep a body across the map (as would every round start).
-## The server counts the times it PUT this player somewhere (`ScPlayer.place_at`); a mirror that sees the count change drops the interpolator's track before the new snapshot is added, so the body appears in place one render delay early. Here, before the push, because the manager adds the values just after this hook.
-## Not on the predicted entity: nothing interpolates it, and its camera is moved by the prediction's rewind.
-func _forget_the_path() -> void:
-	if identity == null or identity.is_authoritative or identity.is_predicted():
-		_seen_warp = net_warp
-		return
-
-	if _seen_warp >= 0 and net_warp != _seen_warp and bridge != null:
-		var manager: Variant = bridge.get(&"net")
-		if manager is GSNetManager and (manager as GSNetManager).interpolator != null:
-			(manager as GSNetManager).interpolator.forget(identity.net_id)
-
-	_seen_warp = net_warp
-
-
-## Every frame on a remote player. Without this the interpolator's work sits in a property
-## nothing reads and a remote player moves in snapshot-sized steps.
-func _net_interpolated(_tick: int) -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.push(self, player.controller.state)
-	player.global_position = player.controller.state.position
-
-
-## The game half of a snapshot, on a mirror.
-## `set_riding` and not the flag, because getting out of a chopper also clears the controller's velocity and puts its mode back to AIR, or the pilot is thrown off the map carrying the machine's speed.
-func _adopt() -> void:
-	if player == null or identity == null or identity.is_authoritative:
-		return
-
-	if player.health != null:
-		player.health.health = net_health
-		player.health.alive = net_health > 0.0
-
-	if player.riding != net_riding:
+	# `set_riding` and not the flag: getting out of a chopper also clears the controller's velocity and puts its mode
+	# back to AIR, or the pilot is thrown off the map carrying the machine's speed.
+	if player.riding != net_riding and identity != null and not identity.is_authoritative:
 		player.set_riding(net_riding)
 
-	player.blinded = net_blind
-	player.beacon = net_beacon
-	player.flashlight = net_flashlight
-
-	_apply_weapons()
+	ScSeatWire.applied(self, tick, player.riding)
 
 
-## What a watcher does with somebody else's weapon state.
-## A counter, never an event per shot: an RPC per shot needs a reliable channel for something worthless late and desynchronises from the state it belongs with; a missed snapshot just plays one flash instead of two.
-## No world model is handed to `ZeeWeaponNet.apply`, because the hand belongs to the lazily built figure; the answer is written onto the player (slot, switch, uses) and `ScPlayer.present_body` hands it to the figure when drawn.
-func _apply_weapons() -> void:
-	var answer := ZeeWeaponNet.apply(self, null, _seen_fire_seq)
-	_seen_fire_seq = int(answer["seq"])
-
-	player.mirrored = true
-	player.mirror_slot = net_slot
-	player.mirror_switching = net_switching
-	player.mirror_fired += int(answer["fired"])
-	if int(answer["fired"]) > 0:
-		player.mirror_fire_kind = int(answer["kind"])
-
-	if int(answer["fired"]) > 0:
-		weapon_used.emit(int(answer["fired"]), int(answer["kind"]))
+## Every frame on a remote player.
+func _net_interpolated(_tick: int) -> void:
+	if player != null:
+		ScSeatWire.interpolated(self)

@@ -377,10 +377,8 @@ func _lay_out_round() -> void:
 	_clear_world()
 
 	# A new round is a new aim for every stand-in, seeded with the round, so the next fight
-	# between stand-ins is a different one (see [method _bot_aim_of]).
-	_bot_aims.clear()
-	_bot_triggers.clear()
-	_bot_charges.clear()
+	# between stand-ins is a different one (see [method _make_bot]).
+	reset_bots()
 
 	var stream := random.stream(&"layout")
 	var voted: ScLayouts.Layout = null
