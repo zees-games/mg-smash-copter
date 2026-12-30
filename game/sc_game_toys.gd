@@ -18,6 +18,21 @@ func _advance_weapons() -> void:
 		_turn.run(self, _who.armed(players, &""), toys if authoritative else null, physics.layer_mask(&"world"), _own_command)
 
 
+## What a shot does to the toys. A subclass may answer its own, here and in the hooks below: gs-sim calls one only when a
+## class overrides it, and does the work itself otherwise.
+# native-twin: GSSimArmedTurn.toys
+func _shoot_toys(shot: GSShot) -> void:
+	if _turn != null and physics != null:
+		_turn.toys(toys, shot, physics.layer_mask(&"world"))
+
+
+## The shooter's confirmed hits of one shot.
+# native-twin: GSSimArmedTurn.note
+func _note_hits(shooter: ScPlayer, shot: GSShot) -> void:
+	if _turn != null:
+		_turn.note(self, shooter, shot)
+
+
 ## The field's toys from its decks: a beach ball a little off the middle of every platform (not a bridge), on
 ## both ends in deck order, which is how a client pairs each with the server's entity. Called after the
 ## platforms are built: by the round on the server, by LAYOUT on a client.
