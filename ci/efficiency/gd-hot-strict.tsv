@@ -15,4 +15,3 @@ game/sc_rows.gd::_seat::unported_gdscript	11
 game/sc_rows.gd::_take::unported_gdscript	4
 game/sc_rows.gd::ready::unported_gdscript	14
 game/sc_rows.gd::release::unported_gdscript	2
-game/sc_rows.gd::tick::unported_gdscript	17

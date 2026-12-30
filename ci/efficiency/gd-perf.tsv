@@ -211,10 +211,8 @@ game/sc_game_state.gd::team_of_side::alloc	1
 game/sc_game_state.gd::team_of_side::string_build	1
 game/sc_game_state.gd::teams_alive::alloc	1
 game/sc_game_state.gd::teams_alive::untyped_array	1
-game/sc_game_toys.gd::_note_hits::emit_in_loop	1
 game/sc_game_toys.gd::_place_choppers::alloc	2
 game/sc_game_toys.gd::_set_phase::alloc	1
-game/sc_game_toys.gd::_shoot_toys::untyped_array	1
 game/sc_game_toys.gd::build_toys::untyped_array	1
 game/sc_game_world.gd::_advance_specials::alloc	1
 game/sc_game_world.gd::_advance_specials::emit_in_loop	1

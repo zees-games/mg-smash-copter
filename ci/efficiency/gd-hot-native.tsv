@@ -296,7 +296,6 @@ game/sc_client_view.gd::_aim_sent::hot_gdscript	2
 game/sc_client_view.gd::_arm_locally::hot_gdscript	34
 game/sc_client_view.gd::_dealt_ids::hot_gdscript	15
 game/sc_client_view.gd::_disarm_locally::hot_gdscript	7
-game/sc_client_view.gd::_drive_view_model::hot_gdscript	23
 game/sc_client_view.gd::_follow_look::hot_gdscript	9
 game/sc_client_view.gd::_give_dealt::hot_gdscript	9
 game/sc_client_view.gd::_give_locally::hot_gdscript	7
@@ -383,14 +382,10 @@ game/sc_game_state.gd::team_of::hot_gdscript	1
 game/sc_game_state.gd::team_of_side::hot_gdscript	2
 game/sc_game_state.gd::teams_alive::hot_gdscript	1
 game/sc_game_toys.gd::_advance_toys::hot_gdscript	5
-game/sc_game_toys.gd::_advance_weapons::hot_gdscript	14
 game/sc_game_toys.gd::_fly_choppers::hot_gdscript	7
-game/sc_game_toys.gd::_note_hits::hot_gdscript	10
 game/sc_game_toys.gd::_place_choppers::hot_gdscript	25
 game/sc_game_toys.gd::_set_phase::hot_gdscript	5
-game/sc_game_toys.gd::_shoot_toys::hot_gdscript	5
 game/sc_game_toys.gd::chopper_pad_on::hot_gdscript	9
-game/sc_game_toys.gd::weapon_command_for::hot_gdscript	18
 game/sc_game_world.gd::_advance_quake::hot_gdscript	8
 game/sc_game_world.gd::_advance_specials::hot_gdscript	24
 game/sc_game_world.gd::_apply_wind::hot_gdscript	5
@@ -507,7 +502,6 @@ game/sc_platforms_base.gd::is_standing::hot_gdscript	1
 game/sc_platforms_base.gd::keep_normal::hot_gdscript	2
 game/sc_platforms_base.gd::normal::hot_gdscript	3
 game/sc_platforms_base.gd::tilt::hot_gdscript	1
-game/sc_platforms_native.gd::_hold_layout::hot_gdscript	14
 game/sc_platforms_native.gd::_run_events::hot_gdscript	12
 game/sc_platforms_native.gd::native_field::hot_gdscript	4
 game/sc_platforms_native.gd::step::hot_gdscript	7
