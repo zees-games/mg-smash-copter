@@ -60,22 +60,19 @@ func _roll_round_special() -> void:
 	GSLog.info(CHANNEL, "this round is a special", {"special": String(special.id)})
 
 
-## Mid-round specials: when one starts, and when the running ones stop.
-func _advance_specials(delta: float) -> void:
-	var changed := false
-
-	for id: StringName in _special_until.keys():
-		var left := float(_special_until[id]) - delta
-
-		if left > 0.0:
-			_special_until[id] = left
-			continue
-
-		_special_until.erase(id)
-		changed = true
-
+func _on_specials_over(ids: Array[Variant]) -> void:
+	for id: StringName in ids:
 		var special := ScSpecials.by_id(id)
 		special_changed.emit(id, false, special.display_name if special != null else "")
+
+
+## Mid-round specials: when one starts, and when the running ones stop.
+func _advance_specials(delta: float) -> void:
+	var over: Array[Variant] = _who.run_out(_special_until, delta) if _who != null else []
+	var changed := not over.is_empty()
+
+	if changed:
+		_on_specials_over(over)
 
 	if _may_roll_mid_round():
 		var stream := random.stream(&"specials")
