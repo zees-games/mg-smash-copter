@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Stand-ins
 
 `ScGame._drive_bots` and the showdown half below it. The family view is gs-bot's [design](../../gs-bot/docs/design.md) and [presets](../../gs-bot/docs/presets.md).

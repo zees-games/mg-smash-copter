@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # History: what running and delivering this game found
 
 Kept because each could come back and the story is how it looks. None of them errored. The live rules are in the topic docs.

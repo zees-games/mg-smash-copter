@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Services: moderation, progression, identity
 
 ## The moderator's live tools, and what a floor game refuses

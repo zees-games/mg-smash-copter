@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # mg-smash-copter docs
 
 One subject per file. [CLAUDE.md](../CLAUDE.md) has the rules in one line each; these have the reasoning.

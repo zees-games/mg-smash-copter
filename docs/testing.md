@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Testing
 
 `./game.sh test` parses every script and runs the three suites; `./game.sh test <suite>` runs one.
