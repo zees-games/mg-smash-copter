@@ -191,7 +191,7 @@ func _test_the_toys() -> void:
 	shot.direction = Vector3(0.0, 0.0, -1.0)
 	shot.damage = 25.0
 	shot.max_range = 40.0
-	game._shoot_toys(shot)
+	game._turn.toys(game.toys, shot, game.physics.layer_mask(&"world"))
 	for _i in range(10):
 		await _physics_frame()
 	_check(ball.body.global_position.distance_to(b0) > 0.3, "a shot sends one rolling", "%.2f m" % ball.body.global_position.distance_to(b0))

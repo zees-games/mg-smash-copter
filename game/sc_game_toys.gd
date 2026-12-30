@@ -2,27 +2,20 @@ extends "sc_game_bots.gd"
 
 ## Part of [code]sc_game.gd[/code] (split for size): toys, held weapons, choppers and the reactions to props, platforms and deaths. Never used on its own.
 
+## A tick of everybody's guns.
+var _turn: RefCounted = GSNativeHooks.make(&"GSSimArmedTurn", "nobody can fire")
+## A subclass wrote its own [method weapon_command_for].
+var _own_command: bool = not ScNative.is_stock(self, "sc_game.gd", ["weapon_command_for"], "everybody's buttons")
 
-## One tick of everybody's weapons and what they produced. Shots are resolved HERE rather than by the rig:
-## zee-gs-weapons returns an outcome and applies nothing (a behaviour reaching into a `GSHealth` would be a client
-## deciding who dies), and this game hands outcomes to gs-combat.
+
+## One tick of everybody's weapons. A shot is resolved by gs-combat, never by the rig: a behaviour reaching into a
+## `GSHealth` would be a client deciding who dies.
+# native-twin: GSSimArmedTurn.run
 func _advance_weapons() -> void:
 	if phase != Phase.SHOWDOWN or combat == null or _who == null:
 		return
-	for player: ScPlayer in _who.armed(players, &""):
-		# A shot earlier in this same loop may have killed it.
-		if not player.is_alive():
-			continue
-
-		var command := weapon_command_for(player)
-		var outcome := player.weapons.simulate_tick(command, _tick)
-
-		for shot in outcome.shots:
-			shot.attacker = player.entity_id
-			shot.tick = _tick
-			_shoot_toys(shot)
-			var resolved := combat.resolve_shot(shot)
-			_note_hits(player, resolved)
+	if _turn != null and physics != null:
+		_turn.run(self, _who.armed(players, &""), toys if authoritative else null, physics.layer_mask(&"world"), _own_command)
 
 
 ## The field's toys from its decks: a beach ball a little off the middle of every platform (not a bridge), on
@@ -90,41 +83,11 @@ func _advance_toys(delta: float) -> void:
 	toys.advance(delta)
 
 
-## A shot against the toys: the first one on its ray is pushed and the shot goes on to the
-## combat, whose trace never sees a toy, so a ball is never cover in the showdown. Server side.
-func _shoot_toys(shot: GSShot) -> void:
-	if not authoritative or toys == null or toys.count() == 0:
-		return
-	var directions: Array = shot.pellets if not shot.pellets.is_empty() else [shot.direction]
-	for raw: Variant in directions:
-		var _pushed := toys.shot_along(shot.origin, raw as Vector3, maxf(shot.max_range, 1.0), shot.damage, physics.layer_mask(&"world"))
-
-
-## Turns a player's movement command into a weapon command. The buttons are the game's to assign:
-## gs-player-controller reserves three bits and this game spends all three (fire, alt-fire bash, reload); the slot
-## wanted rides in this game's own input message, as the movement command has no room.
+## A player's movement command as a weapon command: fire, alt-fire and reload are the movement command's three spare
+## buttons; the slot is this game's own input message. A subclass may answer its own.
+# native-twin: GSSimArmedTurn.command
 func weapon_command_for(player: ScPlayer) -> GSWeaponCommand:
-	var command := GSWeaponCommand.new()
-	var pending := player.controller.current_command
-
-	if pending == null:
-		return command
-
-	command.set_button(
-		GSWeaponCommand.BUTTON_ATTACK, pending.is_pressed(GSFpsCommand.BUTTON_USER_0)
-	)
-	command.set_button(
-		GSWeaponCommand.BUTTON_ALT, pending.is_pressed(GSFpsCommand.BUTTON_USER_1)
-	)
-	command.set_button(
-		GSWeaponCommand.BUTTON_RELOAD, pending.is_pressed(GSFpsCommand.BUTTON_USER_2)
-	)
-	command.set_button(GSWeaponCommand.BUTTON_AIM, player.aiming)
-	command.yaw = pending.yaw
-	command.pitch = pending.pitch
-	command.slot = player.wanted_slot
-
-	return command
+	return _turn.command(player) if _turn != null else player.weapon_command
 
 
 ## Turns each pilot's keys into a chopper's controls, and drops what they asked to drop.
@@ -297,22 +260,6 @@ func _on_player_died(player: ScPlayer, damage: GSDamage) -> void:
 	GSLog.debug(CHANNEL, "player died", {
 		"id": String(player.player_id), "by": String(by), "why": String(why),
 	})
-
-
-## Every damage a weapon's shot did to somebody else, as [signal hit_landed] for the shooter.
-## Only what took health and only on the authority: a refused hit, a dead body or the
-## shooter's own splash is no confirmation anybody wants a marker for.
-func _note_hits(shooter: ScPlayer, shot: GSShot) -> void:
-	if not authoritative or shot == null or shooter == null:
-		return
-	if progress != null:
-		progress.report_shot(shot)
-	for damage: GSDamage in shot.damages:
-		if damage == null or damage.refused or damage.health_lost <= 0.0 or damage.victim == shooter.entity_id:
-			continue
-		if progress != null:
-			progress.report_damage(damage)
-		hit_landed.emit(shooter.player_id, damage.point, damage.lethal, damage.hit_group == GSHitGroup.HEAD)
 
 
 ## Where chopper [param index] is parked on [param on_layout]: the middle of the platform the layout names for the

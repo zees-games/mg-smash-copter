@@ -263,7 +263,7 @@ func _test_a_hit_is_the_shooters() -> void:
 	wound.health_lost = 1.0
 	wound.point = server_me.global_position + Vector3.UP
 	shot_back.damages.append(wound)
-	_server_game._note_hits(_stand_in, shot_back)
+	_server_game._turn.note(_server_game, _stand_in, shot_back)
 	await _steps(4, still)
 	_check(hits.is_empty() and _events_of(ScEvents.Kind.HIT, CLIENT_PEER) == 0,
 		"a hit somebody else landed on this player is not this player's marker", "%d" % hits.size())
@@ -686,5 +686,3 @@ func _check_watch_policy(me: StringName, mate_key: StringName, notices: Array[St
 		not _server_game.spectate.manager.may_watch(String(me), String(_stand_in.player_id)).ok,
 		"the other side's stand-in is somebody this server will not let them watch"
 	)
-
-

@@ -307,33 +307,21 @@ func _present_aim() -> void:
 		hud.follow_hands(hands if hands != null and not is_spectating() else null)
 
 
+## The drawn gun's commands: the two take turns, because a rig compares a command with the one before.
+var _gun_command := GSWeaponCommand.new()
+var _gun_command_last := GSWeaponCommand.new()
+var _gun_turn: RefCounted = GSNativeHooks.make(&"GSSimArmedTurn", "the drawn gun does not move")
+
+
+# native-twin: GSSimArmedTurn.drawn
 func _drive_view_model(command: GSFpsCommand) -> void:
-	if weapons == null or player == null:
+	if weapons == null or player == null or _gun_turn == null:
 		return
-
-	var weapon_command := GSWeaponCommand.new()
-	weapon_command.set_button(GSWeaponCommand.BUTTON_AIM, _aim_sent())
-
-	if command != null:
-		weapon_command.set_button(
-			GSWeaponCommand.BUTTON_ATTACK, command.is_pressed(ScNetCommand.BUTTON_FIRE)
-		)
-		weapon_command.set_button(
-			GSWeaponCommand.BUTTON_ALT, command.is_pressed(ScNetCommand.BUTTON_ALT)
-		)
-		weapon_command.set_button(
-			GSWeaponCommand.BUTTON_RELOAD, command.is_pressed(ScNetCommand.BUTTON_RELOAD)
-		)
-		weapon_command.yaw = command.yaw
-		weapon_command.pitch = command.pitch
-
-	weapon_command.slot = _slot
-
-	var _outcome := weapons.simulate_tick(weapon_command, game.round_number * 100000 + Engine.get_physics_frames())
-
-	var busy := weapon_command.is_pressed(GSWeaponCommand.BUTTON_ATTACK) \
-		or weapon_command.is_pressed(GSWeaponCommand.BUTTON_RELOAD) \
-		or weapons.arsenal.is_reloading() or weapons.arsenal.is_switching()
+	var gun := _gun_command_last
+	_gun_command_last = _gun_command
+	_gun_command = gun
+	var busy: bool = _gun_turn.drawn(
+			weapons, command, gun, _slot, _aim_sent(), game.round_number * 100000 + Engine.get_physics_frames())
 	_drawn_quiet = 0.0 if busy else _drawn_quiet + 1.0 / float(maxi(game.tick_rate, 1))
 	var _corrected := correct_drawn()
 
