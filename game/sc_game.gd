@@ -323,9 +323,7 @@ func _build_spectate() -> void:
 	spectate.freeze_cam_seconds = config.freeze_cam_seconds
 	spectate.players = players
 	spectate.sides = sides
-	spectate.phase_fn = func() -> int: return phase
-	spectate.in_showdown_fn = func(p: int) -> bool:
-		return p == Phase.HANDOVER or p == Phase.SHOWDOWN
+	spectate.world = self
 	add_child(spectate)
 
 	# The config's number is only the starting point: from here `mp_forcecamera` is the rule.

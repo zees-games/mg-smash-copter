@@ -19,10 +19,6 @@ const FREEZE_CAM_SECONDS := 1.5
 ## Not where they died: a fall is recorded at the kill height, where nothing is worth seeing, so the camera goes back up over the point they left it by.
 const DROP_CAM_RISE := 6.0
 
-## Which of the two overview cameras is the showdown's. See [method set_overviews].
-const OVERVIEW_FIELD := 0
-const OVERVIEW_SHOWDOWN := 1
-
 ## player id -> ScPlayer. The world's own dictionary, shared rather than copied, so a join
 ## is visible here the moment the world has it.
 var players: Dictionary = {}
@@ -30,11 +26,9 @@ var players: Dictionary = {}
 ## player id -> team id. Also the world's own.
 var sides: Dictionary = {}
 
-## [code]() -> int[/code], the world's phase. See [method camera_for].
-var phase_fn: Callable = Callable()
-
-## [code](phase) -> bool[/code]: whether a phase is the showdown's half of the map.
-var in_showdown_fn: Callable = Callable()
+## The world being watched. gs-sim reads its phase to pick the overview: the first of
+## [method set_overviews] is the field's, the second the showdown's.
+var world: Node = null
 
 
 ## Builds the manager on [param p_rules], the world's own [member ScGame.spectate_rules].
@@ -48,7 +42,9 @@ func bind(p_authoritative: bool, p_tick_rate: int, p_rules: GSSpectatorRules) ->
 	prefer_own_side = true
 	guard_roam = true
 	name_fn = _display_name
-	fixed_index_fn = _fixed_index
+	# Only for a subclass that picks its own overview; gs-sim picks the stock one.
+	if has_method(&"_fixed_index"):
+		fixed_index_fn = Callable(self, &"_fixed_index")
 
 	var res := setup()
 	return res if res.ok else res.wrap("smash-copter spectating")
@@ -95,13 +91,6 @@ func on_spawned(player_id: StringName) -> void:
 		GSLog.debug(CHANNEL, "a new round ends watching", {"player": String(player_id)})
 
 	spawned(String(player_id))
-
-
-func _fixed_index(_key: String) -> int:
-	var showdown := false
-	if phase_fn.is_valid() and in_showdown_fn.is_valid():
-		showdown = bool(in_showdown_fn.call(int(phase_fn.call())))
-	return OVERVIEW_SHOWDOWN if showdown else OVERVIEW_FIELD
 
 
 func _display_name(key: String) -> String:
