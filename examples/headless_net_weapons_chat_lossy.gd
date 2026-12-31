@@ -562,7 +562,7 @@ func _test_what_is_heard_arrives() -> void:
 
 	var muzzle := _client_game.arena.muzzle()
 	_check(
-		not arrived.is_empty() and arrived[0].distance_to(muzzle) < ScAudio.MUZZLE_REACH,
+		not arrived.is_empty() and arrived[0].distance_to(muzzle) < 6.0,
 		"a prop the cannon fires reaches the client at the mouth of the client's own tube",
 		"%.2f m from it" % (arrived[0].distance_to(muzzle) if not arrived.is_empty() else INF)
 	)

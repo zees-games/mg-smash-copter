@@ -53,10 +53,6 @@ const WEAPON_THROW := &"weapon_throw"
 const UI_CLICK := &"ui_click"
 const UI_DENY := &"ui_deny"
 
-## Metres from the muzzle within which a prop that appears was just fired.
-## A distance and not an event: a prop arrives the same way whether just fired or already airborne when this client joined, which would be a volley of bangs on every join.
-const MUZZLE_REACH := 6.0
-
 ## The fraction of the collapse lean at which a platform creaks, and at which it may again.
 ## Two numbers, because a lean wobbling on one threshold crosses it every snapshot; hysteresis makes a creak mean "this one is going".
 const CREAK_AT := 0.7
@@ -73,7 +69,9 @@ var ambience: GSAudioAmbience = null
 ## Quiet moods under the sky (gs-audio's stock set); the old wind bed plays only when none loaded.
 var ambient: GSAmbienceDirector = null
 
-## Where the cannon's mouth is. [ScClient] sets it from `ScArena.muzzle()`, which is the one
+## Where the cannon's mouth is. A prop that appears within 6 m of it (`MUZZLE_REACH` in gs-sim's `smash/heard.rs`) was just fired.
+## A distance and not an event: a prop arrives the same way whether just fired or already airborne when this client joined, which would be a volley of bangs on every join.
+## [ScClient] sets it from `ScArena.muzzle()`, which is the one
 ## place that number is written.
 var muzzle := Vector3.INF
 
@@ -241,19 +239,8 @@ static func sound_recipes() -> Dictionary:
 ## The id a kind of weapon use sounds like. `ZeeWeaponNet.KIND_*` in, an id or nothing out.
 ## By kind, the same three-bit number a watcher already receives: a sound per weapon would need a definition lookup per watcher or a wider wire field, for a distinction nobody hears across a showdown.
 static func weapon_sound(kind: int) -> StringName:
-	match kind:
-		ZeeWeaponNet.KIND_SHOT:
-			return WEAPON_SHOT
-		ZeeWeaponNet.KIND_SWING:
-			return WEAPON_SWING
-		ZeeWeaponNet.KIND_SPAWN:
-			return WEAPON_LAUNCH
-		ZeeWeaponNet.KIND_BEAM:
-			return WEAPON_BEAM
-		ZeeWeaponNet.KIND_THROW:
-			return WEAPON_THROW
-		_:
-			return &""
+	var sim := ScNative.new().sim
+	return sim.call(&"weapon_sound_id", kind) if sim != null else &""
 
 
 static func _placed(
@@ -348,9 +335,6 @@ func setup() -> GSResult:
 	return GSResult.success(null)
 
 
-# Asked only as a step plays: what that player has in hand.
-
-
 ## Everybody this client knows steps, once a frame: players and bots alike.
 func keep_walkers(bodies: Array) -> void:
 	if steps != null:
@@ -374,23 +358,12 @@ func listen_from(at: Vector3) -> void:
 
 ## A prop turned up. The cannon's bang, if it turned up at the cannon's mouth.
 func on_prop_appeared(at: Vector3) -> bool:
-	if muzzle == Vector3.INF or at.distance_to(muzzle) > MUZZLE_REACH:
-		return false
-
-	return _at(CANNON_FIRE, at)
+	return _native.sim != null and bool(_native.sim.call(&"heard_prop", self, at))
 
 
 ## Something landed on a platform. [param outcome] is [enum ScPlatforms.Impact].
 func on_impact(at: Vector3, outcome: int, impulse: float = 0.0) -> bool:
-	match outcome:
-		ScPlatforms.Impact.WOBBLE:
-			# Louder for a heavier blow, up to the point where a crate and a boulder would be
-			# the same noise. The pitch is gs-audio's variation; the volume is information.
-			return _at(IMPACT_LIGHT, at, clampf(0.45 + impulse / 3000.0, 0.45, 1.0))
-		ScPlatforms.Impact.TOPPLED, ScPlatforms.Impact.SHATTERED:
-			return _at(IMPACT_HEAVY, at)
-		_:
-			return false
+	return _native.sim != null and bool(_native.sim.call(&"heard_impact", self, at, outcome, impulse))
 
 
 func on_collapse(at: Vector3) -> bool:
@@ -430,8 +403,7 @@ func on_special() -> bool:
 ## Somebody's weapon was used. [param kind] is `ZeeWeaponNet.KIND_*`.
 ## Positional even for your own, played at the camera: full volume through the same pool, priorities and caps, so a flat own-shot cannot escape the concurrency cap that stops a minigun eating every voice.
 func on_weapon(at: Vector3, kind: int) -> bool:
-	var id := weapon_sound(kind)
-	return _at(id, at) if id != &"" else false
+	return _native.sim != null and bool(_native.sim.call(&"heard_weapon", self, at, kind))
 
 
 func click() -> bool:
@@ -459,11 +431,11 @@ func present(platforms: ScPlatforms, collapse_lean: float) -> int:
 ## A dead body's sound (gs-player-char's ragdolls), where it landed.
 ## A toy's sound (gs-props' toys): a bounce, where it happened.
 func on_toy(id: StringName, at: Vector3, strength: float) -> bool:
-	return _at(id, at, clampf(strength, 0.25, 1.0))
+	return _native.sim != null and bool(_native.sim.call(&"heard_toy", self, id, at, strength))
 
 
 func on_body(id: StringName, at: Vector3, volume: float) -> bool:
-	return _at(id, at, clampf(volume, 0.3, 1.0))
+	return _native.sim != null and bool(_native.sim.call(&"heard_body", self, id, at, volume))
 
 
 func _at(id: StringName, at: Vector3, volume: float = 1.0) -> bool:

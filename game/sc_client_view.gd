@@ -64,12 +64,7 @@ func _arm_locally() -> void:
 
 	# Your own shots, from your own rig: a predicted use, heard the tick it happens rather
 	# than when the server's snapshot says it did. At the camera, so it is at full volume.
-	weapons.used.connect(func(outcome: GSWeaponOutcome) -> void:
-		if audio != null and camera != null:
-			var _heard := audio.on_weapon(
-				camera.global_position, ZeeWeaponNet.kind_number(outcome.kind)
-			)
-	)
+	weapons.used.connect(Callable(_sim, &"own_shot").bind(self))
 
 
 func _give_locally(weapon_id: StringName) -> void:

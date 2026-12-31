@@ -92,9 +92,7 @@ func _build_world(config: ScConfig, binder: GSGameConfigBinder) -> void:
 		ProjectSettings.get_setting("physics/common/physics_ticks_per_second", 64)
 	)
 	# The field's toys are heard: a ball's bounce off a deck or a crate.
-	var _toys_heard := game.toy_sound.connect(func(id: StringName, at: Vector3, strength: float) -> void:
-		if audio != null:
-			var _played := audio.on_toy(id, at, strength))
+	var _toys_heard := game.toy_sound.connect(Callable(_sim, &"toy_heard").bind(self))
 	# Before the world is added: a server-less world lays its first field out in its own _ready.
 	_hold_for_fields()
 	add_child(game)
@@ -124,13 +122,8 @@ func _build_ragdolls() -> void:
 	ragdolls = GSPlayerRagdolls.new()
 	ragdolls.name = "Ragdolls"
 	ragdolls.rules = game.ragdoll_rules
-	ragdolls.sound_fn = _ragdoll_sound
+	ragdolls.sound_fn = Callable(_sim, &"body_heard").bind(self)
 	add_child(ragdolls)
-
-
-func _ragdoll_sound(id: StringName, at: Vector3, volume: float) -> void:
-	if audio != null:
-		var _played := audio.on_body(id, at, volume)
 
 
 func _exit_tree() -> void:

@@ -24,25 +24,16 @@ func _hear_the_world() -> void:
 		_hear_collapse(index))
 	game.blast.connect(func(at: Vector3, _radius: float) -> void:
 		var _heard := audio.on_blast(at))
-	game.platform_struck.connect(
-		func(_index: int, at: Vector3, impulse: float, outcome: int) -> void:
-			var _heard := audio.on_impact(at, outcome, impulse))
-	game.props.spawned.connect(func(prop: GSPropInstance) -> void:
-		var body := prop.body()
-		if body != null:
-			var _heard := audio.on_prop_appeared(body.global_position))
+	# What a shot, a landing or a fired prop sounds like is gs-sim's (`smash/heard.rs`), which calls [ScAudio]'s own methods only where a game overrides them.
+	game.platform_struck.connect(Callable(_sim, &"deck_struck").bind(self))
+	game.props.spawned.connect(Callable(_sim, &"prop_out").bind(self))
 	# Everybody else's weapons. A rig is built at every handover and freed at the next
 	# round, so this connects to each new one rather than once.
 	game.player_armed.connect(func(id: StringName, _weapon: StringName) -> void:
 		var armed: ScPlayer = game.players.get(id)
 		if armed == null or armed == player or armed.weapons == null:
 			return
-		armed.weapons.used.connect(func(outcome: GSWeaponOutcome) -> void:
-			if audio != null and is_instance_valid(armed):
-				var _heard := audio.on_weapon(
-					armed.global_position, ZeeWeaponNet.kind_number(outcome.kind)
-				)
-		)
+		armed.weapons.used.connect(Callable(_sim, &"rig_shot").bind(armed, self))
 	)
 
 
@@ -51,20 +42,12 @@ func _hear_the_wire() -> void:
 	if audio == null or bridge == null:
 		return
 
-	bridge.impact_received.connect(func(at: Vector3, outcome: int, impulse: float) -> void:
-		var _heard := audio.on_impact(at, outcome, impulse))
+	bridge.impact_received.connect(Callable(_sim, &"blow_heard").bind(self))
 	bridge.blast_received.connect(func(at: Vector3, _radius: float) -> void:
 		var _heard := audio.on_blast(at))
-	bridge.prop_arrived.connect(func(at: Vector3, vehicle: bool) -> void:
-		if not vehicle:
-			var _heard := audio.on_prop_appeared(at))
-	bridge.weapon_used_by.connect(func(session_id: int, _times: int, kind: int) -> void:
-		# Your own is heard from your own rig, a round trip sooner. See `_arm_locally`.
-		if session_id == _watch_id:
-			return
-		var who: ScPlayer = game.players.get(ScNetBridge.player_key(session_id))
-		if who != null:
-			var _heard := audio.on_weapon(who.global_position, kind))
+	bridge.prop_arrived.connect(Callable(_sim, &"prop_landed").bind(self))
+	# Your own is heard from your own rig, a round trip sooner. See `_arm_locally`.
+	bridge.weapon_used_by.connect(Callable(_sim, &"wire_shot").bind(self))
 	bridge.notice_received.connect(func(_text: String) -> void:
 		var _heard := audio.deny())
 
