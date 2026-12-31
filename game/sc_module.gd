@@ -521,51 +521,17 @@ func _game_hibernation(hibernating: bool) -> void:
 var _sim: RefCounted = GSNativeHooks.make(&"GSSimCopter", "the roster and vote do not tick")
 
 
+var _bot_pool: Array = ScGame.BOT_NAMES
+var _bot_fallback: Array = GSBotNames.POOL
+
 func _game_tick(_tick: int, delta: float) -> void:
 	if _sim != null:
 		_sim.module_tick(self, delta)
 
 
 func _keep_the_round_full() -> void:
-	var world := game as ScGame
-
-	if world == null or bridge == null or _quota == null:
-		return
-
-		# People only: a stand-in is not one, nor is a bot added by hand (a test, an admin); those are not in `_bot_ids`. A leaver is gone from `players` as soon as the bridge removes them.
-	var humans := 0
-
-	for id: StringName in world.players:
-		if not (world.players[id] as ScPlayer).is_bot:
-			humans += 1
-
-	# Forget any that have gone for some other reason — a round reset, an admin — so the
-	# count below is of stand-ins that actually exist.
-	for index in range(_bot_ids.size() - 1, -1, -1):
-		if not world.players.has(_bot_ids[index]):
-			_bot_ids.remove_at(index)
-
-	# `sc_bots 0` takes the stand-ins out as well as not adding more: a switch that left the
-	# ones already in until a map change would be an operator with no way to empty a server.
-	var wanted := 0
-
-	if _bots == null or _bots.get_bool():
-		var slots: int = server.config.max_players if server != null and server.config != null else -1
-		wanted = _quota.wanted(humans, slots)
-
-	for _i in range(maxi(wanted - _bot_ids.size(), 0)):
-		var bot: ScPlayer = bridge.call("add_bot", _bot_name(world))
-
-		if bot == null:
-			break
-
-		_bot_ids.append(bot.player_id)
-
-	# Newest first, so the stand-in a person replaces is the one that arrived last and the
-	# ones that have been playing longest keep playing.
-	while _bot_ids.size() > wanted:
-		var leaving: StringName = _bot_ids.pop_back()
-		bridge.call("remove_player", ScNetBridge.session_of(leaving))
+	if _sim != null:
+		_sim.stand_ins(self)
 
 
 ## Names for the stand-ins, so a scoreboard of four of them is readable: this game's own names
