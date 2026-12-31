@@ -3,37 +3,10 @@ extends "sc_platforms_base.gd"
 ## The torsion-spring model and impacts: the half of the field that moves. [ScPlatforms] adds the building and the queries.
 
 
-## How far along a rested bridge a world Z is, from its near lip (0) to its far one (1).
-func _share_along(deck: Deck, z: float) -> float:
-	var length := deck.lips.y - deck.lips.x
-	return clampf((z - deck.lips.x) / length, 0.0, 1.0) if absf(length) > 0.001 else 0.5
-
-
 ## Takes away a platform that has finished falling.
 func _finish_fall(index: int, deck: Deck) -> void:
 	if _impact_sim != null:
 		_impact_sim.finish_deck(self, index, deck)
-
-
-## Writes a deck's four numbers onto the body a player actually collides with.
-##
-## The basis is built from the normal, not two Euler angles: composing X and Z rotations depends on order, and the order that is right at five degrees is visibly wrong at fifteen.
-func _draw(deck: Deck) -> void:
-		# In the tree as well as valid: a field cleared between ticks leaves bodies out of the tree awaiting free, and writing a transform on one is an engine error.
-	if deck.body == null or not is_instance_valid(deck.body) or not deck.body.is_inside_tree():
-		return
-
-	var normal := deck.normal()
-	var axis := Vector3.UP.cross(normal)
-	var basis := Basis.IDENTITY
-
-		# The near-parallel case first: a zero cross product has no rotation axis, so the axis-angle form divides by zero and fills the basis with NaN, which draws and collides with nothing.
-	if axis.length() > 0.0001:
-		basis = Basis(axis.normalized(), Vector3.UP.angle_to(normal))
-
-	deck.body.global_transform = Transform3D(
-		basis, deck.centre + Vector3(0.0, deck.sink, 0.0)
-	)
 
 
 ## Metres the surface moved under a point since the last [method step].
@@ -93,34 +66,8 @@ func _collapse(index: int, deck: Deck, why: StringName) -> void:
 ##
 ## The collider follows the state, so the floor goes at the moment the server took it away.
 func adopt(index: int, lean: Vector2, sink: float, state: int) -> void:
-	var deck := deck_at(index)
-
-	if deck == null:
-		return
-
-	deck.previous_normal = deck.normal()
-	deck.previous_sink = deck.sink
-
-	deck.lean = lean
-	deck.sink = sink
-
-	if state != deck.state:
-		deck.state = state
-
-		var collider := deck.body.get_node_or_null(^"Collision") as CollisionShape3D if deck.body != null else null
-
-		if collider != null:
-			collider.disabled = state != State.STANDING
-
-				# Out of the reverse index the moment it stops STANDING: that index resolves a motor's `ground_id`, and the server drops it as soon as the platform leaves its pillar, so the two ends must agree about what is underfoot.
-		if state != State.STANDING and deck.body != null and is_instance_valid(deck.body):
-			_by_body.erase(deck.body.get_instance_id())
-
-		if state == State.GONE and deck.body != null and is_instance_valid(deck.body):
-			_park_deck(deck.body, deck.is_tower)
-			deck.body = null
-
-	_draw(deck)
+	if _impact_sim != null:
+		_impact_sim.adopt_deck(self, index, lean, sink, state)
 
 
 func describe() -> Dictionary:
@@ -176,7 +123,7 @@ func _surface_y_of(deck: Deck, x: float, z: float) -> float:
 
 
 ## Half the platform's footprint on each axis, in metres. The box's size as built, kept on the
-## deck: [method index_at] asks it of every deck for every prop every tick.
+## deck: [method index_at] reads it there.
 func _footprint(deck: Deck) -> Vector2:
 	if deck.footprint.x >= 0.0:
 		return deck.footprint

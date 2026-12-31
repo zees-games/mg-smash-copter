@@ -325,14 +325,6 @@ func _apply_body_mask(player: ScPlayer) -> void:
 	body_rules.apply_hull(player, tunables.stand_height, tunables.radius)
 
 
-## Runs [param work] (a mover's step, at [param tick]) against the hulls where the mover's own view drew them when the rules ask (mp_solidplayers_unlag), else as it is.
-func step_against_view(id: StringName, tick: int, work: Callable) -> void:
-	if hull_view != null and body_rules.solid and body_rules.unlag:
-		hull_view.around(id, tick, work)
-	else:
-		work.call()
-
-
 ## `mp_solidplayers` changed: every player's mask and hull now.
 func _on_body_rules_changed() -> void:
 	for id in players:

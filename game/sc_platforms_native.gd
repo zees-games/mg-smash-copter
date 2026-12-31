@@ -39,14 +39,6 @@ func load_all(rows: Array[Variant]) -> void:
 		_sim.load_field(self, rows)
 
 
-## The native field holding this tick's decks, or null when there are none.
-func native_field() -> RefCounted:
-	if _sim == null or decks.is_empty():
-		return null
-	_sim.pull(decks)
-	return _sim
-
-
 ## What the step decided, in the order the script would have come to it.
 func _run_events(events: PackedInt32Array) -> void:
 	for at in range(0, events.size(), 2):

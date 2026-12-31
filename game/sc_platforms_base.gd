@@ -134,13 +134,9 @@ class Deck extends RefCounted:
 	## at `+x`. Writing `-sin` still tips and collapses, in the wrong direction, and nothing errors.
 	func normal() -> Vector3:
 		if lean != _normal_lean:
-			keep_normal(Vector3(sin(lean.x), 1.0, sin(lean.y)).normalized())
+			_normal_lean = lean
+			_normal = Vector3(sin(lean.x), 1.0, sin(lean.y)).normalized()
 		return _normal
-
-	## Remembers the normal of the lean it has now: every rider asks for it every tick.
-	func keep_normal(value: Vector3) -> void:
-		_normal_lean = lean
-		_normal = value
 
 	## How far this platform's surface is from level, in radians.
 	func tilt() -> float:

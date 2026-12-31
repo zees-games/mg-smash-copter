@@ -502,20 +502,9 @@ func _classify(body: Node, layer_id: StringName) -> void:
 
 ## Which platform's footprint this point is over, or -1.
 ##
-## Square footprints and a linear scan: a dozen comparisons, and an index would have to track a field rebuilt every round.
+## Square footprints and a linear scan in gs-sim, which asks it itself for every landing.
 func index_at(x: float, z: float) -> int:
-	for i in range(decks.size()):
-		var deck := decks[i]
-
-		if not deck.is_live():
-			continue
-
-		var size := _footprint(deck)
-
-		if absf(x - deck.centre.x) <= size.x and absf(z - deck.centre.z) <= size.y:
-			return i
-
-	return -1
+	return _impact_sim.deck_under(self, x, z) if _impact_sim != null else -1
 
 
 ## Which platform this collider belongs to, or -1. What `GSFpsState.ground_id` answers.
@@ -582,13 +571,7 @@ func surface_y(index: int, x: float, z: float) -> float:
 ##
 ## [param reach] is how far above the surface still counts: a capsule's worth for a player, a prop's half height for a prop.
 func is_on(index: int, at: Vector3, reach: float = 1.4) -> bool:
-	var deck := deck_at(index)
-
-	if deck == null or not deck.is_live():
-		return false
-
-	var surface := _surface_y_of(deck, at.x, at.z)
-	return at.y >= surface - 0.6 and at.y <= surface + reach
+	return _impact_sim != null and _impact_sim.on_deck(self, index, at, reach)
 
 
 ## The shared box mesh of [param size]; see [member _box_meshes].
