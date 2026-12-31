@@ -17,6 +17,7 @@ var _net: GSNetManager = null
 ## The bridge's behaviours by session id, shared by reference.
 var _behaviours: Dictionary = {}
 var _wire_var: GSNetVar = null
+var _sim: RefCounted = GSNativeHooks.make(&"GSSimCopter", "the hull view stays in the present")
 
 
 func _init(game: Object, net: GSNetManager, behaviours: Dictionary) -> void:
@@ -36,45 +37,14 @@ func around(mover: StringName, tick: int, work: Callable) -> Variant:
 
 ## Server, after the tick's moves: every player's feet on the wire's grid. Kept while players are solid, so turning `mp_solidplayers_unlag` on finds history already there.
 func record(tick: int) -> void:
-	if not _game.body_rules.solid:
-		return
-
-	var config: Object = _game.combat.config if _game.combat != null else null
-	var max_rewind_sec: float = config.max_rewind_ms / 1000.0 if config != null else 1.0
-	view.capacity = ceili(max_rewind_sec * float(_game.tick_rate)) + 4
-	var native := ScRoundFrame.native
-
-	if native != null:
-		view.record(tick, native.feet_of(_game.players))
+	if _sim != null:
+		_sim.record_hulls(self, tick)
 
 
 ## Client, building a command for [param tick]: the lag and bracket as this client draws the others now, kept on [param mine] (its own behaviour) for the predicted step. Leaves none when the rules are off or the interpolator is not running yet.
 func fill(command: ScNetCommand, tick: int, mine: ScPlayerNet) -> void:
-	command.view_lag_q = -1
-	command.view_back = -1
-	command.view_span = 0
-	var net := _net
-
-	if _game.body_rules.solid and _game.body_rules.unlag and net.interpolator != null and net.clock.is_synced():
-		_name_view(command, tick)
-
-	if mine != null:
-		mine.last_view_q = command.view_lag_q
-		mine.last_view_back = command.view_back
-		mine.last_view_span = command.view_span
-		mine.last_view_tick = tick
-
-
-func _name_view(command: ScNetCommand, tick: int) -> void:
-	var net := _net
-
-	var drawn: float = float(net.clock.received_tick()) + clampf(net.clock.render_alpha(), -1.0, 2.0) + net.clock.receive_slip() - net.interpolator.delay_ticks()
-	var q := GSPlayerHullView.lag_q_for(tick, drawn, ScNetCommand.MAX_VIEW_LAG_Q)
-	var pair: Vector2i = net.interpolator.bracket_at(float(tick) - float(q) * 0.25)
-	var bracket := GSPlayerHullView.bracket_for(tick, pair, ScNetCommand.VIEW_BACK_BITS, ScNetCommand.VIEW_SPAN_BITS)
-	command.view_lag_q = q
-	command.view_back = bracket[0]
-	command.view_span = bracket[1]
+	if _sim != null:
+		_sim.fill_view(self, command, tick, mine)
 
 
 ## `[lag_q, command_tick, back, span]` of the mover's last command, or null (a stand-in has no behaviour, and no view).

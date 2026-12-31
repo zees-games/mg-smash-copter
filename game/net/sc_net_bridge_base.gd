@@ -100,6 +100,13 @@ signal chat_received(wire: Dictionary)
 signal voice_arrived(payload: PackedByteArray)
 
 var game: ScGame = null
+var _sim: RefCounted = GSNativeHooks.make(&"GSSimCopter", "the bridge cannot tick")
+var _seat_wire: Object = ScSeatWire.seat
+var _scale: Script = GSFpsNetSync
+var _packet_type: Script = ScNetCommand
+var _event_type: Script = ScEvent
+var _result_type: Script = GSResult
+var _make_packet: Callable = func() -> GSNetInput: return ScNetCommand.new()
 
 ## Which session this process is. Zero on a server.
 var local_player_id: int = 0

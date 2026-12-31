@@ -6,55 +6,8 @@ const ScLayouts := preload("../sc_layouts.gd")
 
 
 func client_tick(tick: int, command: GSFpsCommand, slot: int = 0, aim: bool = false) -> void:
-	if net == null or net.is_server or game == null:
-		return
-
-	_tick = tick
-
-	var packet := ScNetCommand.new()
-	packet.tick = tick
-	packet.delta = net.clock.tick_duration()
-	packet.move = command if command != null else GSFpsCommand.new()
-	packet.slot = slot
-	packet.aim = aim
-	game.hull_view.fill(packet, tick, _behaviours.get(local_player_id))
-
-	# Into the local history BEFORE predicting: reconciliation replays it.
-	net.local_inputs().push(packet)
-
-	# The behaviour simulates from `last_move` on a fresh tick and on a replayed one alike —
-	# the predictor's replay sets it through `_net_apply_input`, and this is the fresh tick's
-	# equivalent.
-	var mine: ScPlayerNet = _behaviours.get(local_player_id)
-
-	if mine != null:
-		mine.last_move = packet.move
-		mine.last_slot = slot
-		mine.last_aim = aim
-
-		if mine.player != null:
-			mine.player.wanted_slot = slot
-			mine.player.aiming = aim
-
-	if link != null:
-		var payload := net.encode_ack()
-		var writer := GSNetWriter.new()
-		GSNetInput.write_batch(writer, _input_copies(packet))
-		payload.append_array(writer.to_bytes())
-		link.send_input(payload)
-
-	# One predicted player, and nothing else: the platforms, the props and the choppers are
-	# all drawn from snapshots and are never simulated here.
-	if _client_ticked_for != tick:
-		_client_ticked_for = tick
-
-		# Through the predictor, which remembers each tick: a snapshot can only skip its replay when the
-		# tick it describes was remembered.
-		net.predict_tick(tick, packet)
-
-		# The clock a client shows, advanced between the twice-a-second messages that
-		# correct it. Without this the round timer ticks in half-second steps.
-		game.round_elapsed += net.clock.tick_duration()
+	if _sim != null:
+		_sim.client_tick(self, tick, command, slot, aim)
 
 
 ## [param packet] and the commands before it from the local replay history, oldest first,

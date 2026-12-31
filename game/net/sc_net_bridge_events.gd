@@ -258,44 +258,13 @@ func announce_armed(player_id: StringName, weapon_id: StringName) -> void:
 
 
 func server_tick(tick: int) -> void:
-	_tick = tick
-	_game_ticked_for = -1
-
-	if net != null:
-		_in_server_tick = true
-		net.server_tick(tick)
-		_in_server_tick = false
-
-		for net_id in _unregistered_in_tick:
-			if not net.registry.has(net_id):
-				net.history.forget(net_id)
-
-		_unregistered_in_tick.clear()
-
-	# Belt and braces: `net.server_tick` drives the entities and the first behaviour through calls
-	# `ensure_game_ticked`; a server with nobody on it has no behaviours, and a world that ticked only when somebody
-	# was connected would stop its round clock between players.
-	ensure_game_ticked(tick)
-
-	if tick % CLOCK_EVERY == 0:
-		_broadcast(ScEvents.Kind.CLOCK, _clock_body())
+	if _sim != null:
+		_sim.server_tick(self, tick)
 
 
 func ensure_game_ticked(tick: int) -> void:
-	if _game_ticked_for == tick or game == null:
-		return
-
-	_game_ticked_for = tick
-
-	ScSeatWire.commands(_behaviours)
-	game.tick_once(tick)
-
-	# Every player's feet after this tick, for the next ticks' rewinds.
-	game.hull_view.record(tick)
-
-	# After the world moved everything and before the snapshot is built. A freed body leaves `_bodies`, and one out of the
-	# tree (a round re-laid this frame) says nothing.
-	ScSeatWire.pull_world(_behaviours, _bodies, _toy_nets)
+	if _sim != null:
+		_sim.ensure_game_ticked(self, tick)
 
 
 ## Text for one player: a refusal, a rate limit, a command's reply. To the one person who asked, since "you are

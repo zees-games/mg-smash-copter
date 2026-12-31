@@ -188,25 +188,9 @@ func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
 	if payload.size() <= ACK_BYTES:
 		return GSResult.fail(GSError.CODE_PARSE, "Input packet is too short.")
 
-	net.receive_ack_payload(peer_id, payload.slice(0, ACK_BYTES))
-
-	# A batch: this tick's command and the ones before it (see [constant INPUT_COPIES]).
-	# Copies of ticks already simulated are skipped rather than pushed, or each would count
-	# as a late input; the packet's own tick is always pushed, so a late one still counts.
-	var batch := GSNetInput.read_batch(
-		GSNetReader.new(payload.slice(ACK_BYTES)),
-		func() -> GSNetInput: return ScNetCommand.new()
-	)
-	if batch.is_empty():
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet carries no command.")
-	var buffer := net.input_buffer_for(peer_id)
-	var newest := batch[batch.size() - 1]
-	var pushed := GSResult.success(false)
-	for input in batch:
-		if input != newest and input.tick <= buffer.last_consumed_tick():
-			continue
-		pushed = buffer.push(input)
-	return pushed
+	if _sim != null:
+		return _sim.receive_input(self, peer_id, payload)
+	return GSResult.fail(GSError.CODE_PARSE, "Input packet carries no command.")
 
 
 func _on_request(message: GSNetMessage) -> void:
