@@ -21,26 +21,6 @@ var net_position: Vector3 = Vector3.ZERO
 var net_rotation: Quaternion = Quaternion.IDENTITY
 
 
-func _register_net_vars() -> void:
-	_setup_mirror(&"prop", "sc_prop_net.gd")
-	replicate(&"net_position", GSNetVar.Type.VECTOR3_POSITION).interpolated()
-	# Smallest-three, nine bits an element. A tumbling crate's orientation does not need
-	# more: the error is under a degree, and nobody aligns a falling crate to a degree.
-	replicate(&"net_rotation", GSNetVar.Type.QUATERNION).bits(9).interpolated()
-
-
-## Where this body is, for anything that does not care what kind of body it is.
-##
-## [b]A method and not a property read, because a chopper does not use [member
-## net_position].[/b] [ScCopterNet] replicates through [GSVehicleNetSync], whose layout is
-## three separate floats — so code that read `net_position` off a mirrored chopper got the
-## zero it was constructed with, and a joining player was told every machine in the map was
-## at the origin. It was the announcement to a late joiner that had it in
-## game-buses-from-hell, which is the one path a suite that joins first never takes.
-func replicated_position() -> Vector3:
-	return net_position
-
-
 ## `GSSimBodyMirror`: reads every body into its behaviour before a snapshot and draws a client's from it. Null
 ## without a gs-sim that has it.
 static var mirror: RefCounted = GSNativeHooks.make(&"GSSimBodyMirror", "props, toys and platforms are not replicated")
