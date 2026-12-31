@@ -235,49 +235,6 @@ static func present_frame(
 	)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	# Tab, M and a click taking the pointer back are the platform's (GSGameClient).
-	if event.is_action_pressed("ui_cancel"):
-		# Opens the settings when the menu left this Escape alone (a released pointer with nothing
-		# to click did half a job). A second Escape never reaches here: gs-ui's stack closes it.
-		if settings != null:
-			settings.open()
-		return
-
-	# Nothing below acts while the cover is up: no fire, use, reload, slot or view.
-	if _covered():
-		return
-
-	# The overlay forwards its own touches to the sampler, and the mouse Godot emulates from a touch would turn the view a second time.
-	if _touch != null and _touch.takes(event):
-		return
-
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		_on_screen_touch(event)
-		return
-
-	if event is InputEventKey and _handle_key(event):
-		return
-
-	if _handle_pointer(event):
-		return
-
-	if player == null:
-		return
-
-	if is_roaming() and event is InputEventMouseMotion:
-		# The free camera turns on the mouse, and the dead body's view stays put.
-		if _pointer_ours():
-			_roam_look += (event as InputEventMouseMotion).relative
-		return
-
-	if event is InputEventMouseMotion and _pointer_ours():
-		if _offline and player.sampler != null:
-			player.sampler.handle_event(event)
-		elif _sampler != null:
-			_sampler.handle_event(event)
-
-
 ## The phone's controls over the HUD (gs-mobile), on a touch device only. Fire and alt are the click's two buttons (out, they step who is watched); E asks to board; the arrows step the weapon wheel; TAB holds the scoreboard.
 func _build_touch() -> void:
 	if not GSPlatform.has_touch() or hud == null:
@@ -288,7 +245,7 @@ func _build_touch() -> void:
 		ScTouch.ALT: func(down: bool) -> void: _touch_pointer(false, down),
 		ScTouch.USE: func(down: bool) -> void:
 			if down and not _covered():
-				var _taken := _handle_key(_action_event(ScBindings.BOARD)),
+				var _taken := GSSimPackInput.key(self, _action_event(ScBindings.BOARD), true),
 		ScTouch.RELOAD: func(down: bool) -> void:
 			if not is_spectating():
 				_reloading = down,
@@ -334,12 +291,8 @@ func _touch_pointer(primary: bool, down: bool) -> void:
 
 ## A weapon step through the wheel's own ring, which a touch player reaches without a captured pointer.
 func _touch_step(step: int, down: bool) -> void:
-	if not down or weapons == null or is_spectating() or _covered():
-		return
-	var _made: Variant = _wheel_pressed(InputEventKey.new())
-	var to: Variant = _wheel.target(step)
-	if to != null:
-		_slot = int(to)
+	if down:
+		GSSimPackInput.wheel(self, step, true)
 
 
 func _active_sampler() -> GSFpsSampler:
@@ -351,108 +304,6 @@ func _active_sampler() -> GSFpsSampler:
 func _touch_ignores(position: Vector2) -> bool:
 	var menu: Button = settings.menu.menu_button if settings != null and settings.menu != null else null
 	return menu != null and menu.is_visible_in_tree() and menu.get_global_rect().has_point(position)
-
-
-## A finger on the look or move half goes to the touch sampler.
-func _on_screen_touch(event: InputEvent) -> void:
-	var sampler := _active_sampler()
-	if sampler is GSFpsTouchSampler:
-		(sampler as GSFpsTouchSampler).set_screen_width(get_viewport().get_visible_rect().size.x)
-	if sampler != null and not is_roaming():
-		sampler.handle_event(event)
-
-
-## The game's keys, each a row of [ScBindings] read through its action, so a key moved on the
-## Controls page moves what it does here. True when the key was taken.
-func _handle_key(event: InputEvent) -> bool:
-	if event.is_action_pressed(ScBindings.ROAM) and is_spectating():
-		toggle_roam()
-		return true
-
-	if event.is_action_pressed(ScBindings.VIEW):
-		# Out, the key swaps the SPECTATOR's camera, which the server decides.
-		if is_spectating():
-			spectate_step(0)
-		else:
-			toggle_view()
-		return true
-
-	# The slots. One to five, which is what the pack uses.
-	for i in range(ScBindings.SLOTS.size()):
-		if event.is_action_pressed(ScBindings.SLOTS[i]):
-			_slot = i + 1
-			return true
-
-	if event.is_action(ScBindings.RELOAD):
-		_reloading = event.is_pressed()
-		return true
-
-	if event.is_action(ScBindings.AIM):
-		_aiming = event.is_pressed()
-		return true
-
-	if event.is_action_pressed(ScBindings.FLASHLIGHT) and player != null and player.is_alive() and not is_spectating():
-		if flash != null:
-			var _asked := flash.toggle()
-		return true
-
-	if event.is_action_pressed(ScBindings.BOARD):
-		# Boarding a chopper is a REQUEST, not a button: it happens once, must not be lost, and is
-		# resolved against where the server thinks you are, not where you were a round trip ago.
-		if bridge != null:
-			bridge.ask_board()
-		elif game != null and player != null:
-			var _boarded := game.try_board(player.player_id)
-		return true
-
-	return false
-
-
-## The wheel and the buttons. True when the event was taken.
-func _handle_pointer(event: InputEvent) -> bool:
-	# The wheel cycles the weapons in the showdown; in the chopper and out of the round it does nothing.
-	if event is InputEventMouseButton and _wheel_pressed(event):
-		return true
-
-	if not event is InputEventMouseButton:
-		return false
-
-	var button := event as InputEventMouseButton
-
-	# Out, the buttons step through who to watch. Nobody out has a weapon, and a click
-	# that fired nothing and moved nothing is reported as the game having frozen.
-	if is_spectating():
-		_firing = false
-		_alt = false
-
-		if button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-			spectate_step(1)
-		elif button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
-			spectate_step(-1)
-		return true
-
-	if button.button_index == MOUSE_BUTTON_LEFT:
-		_firing = button.pressed
-	elif button.is_action(ScBindings.AIM):
-		_aiming = button.pressed
-	elif button.button_index == MOUSE_BUTTON_RIGHT:
-		_alt = button.pressed
-
-	return false
-
-
-## The wheel (gs-menu's stock rows) walks the carried slots; true when it took the event.
-func _wheel_pressed(event: InputEvent) -> bool:
-	if _wheel == null:
-		_wheel = GSWeaponWheel.new()
-		_wheel.ring_provider = func() -> Array:
-			return weapons.arsenal.slots() if weapons != null and weapons.arsenal != null else []
-		_wheel.current_provider = func() -> Variant:
-			return _slot if _slot > 0 else weapons.arsenal.current_slot()
-		_wheel.blocked = func() -> bool:
-			return not _pointer_ours() or weapons == null or is_spectating()
-		_wheel.chosen.connect(func(slot: Variant) -> void: _slot = int(slot))
-	return _wheel.handle_event(event)
 
 
 func describe() -> Dictionary:

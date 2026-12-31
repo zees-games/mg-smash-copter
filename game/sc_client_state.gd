@@ -146,7 +146,6 @@ var _aiming: bool = false
 ## The field of view the menu sets (bound in `_adopt`); the lens zooms from it while aimed, never compounding.
 var base_fov: float = 92.0
 var _slot: int = 0
-var _wheel: GSWeaponWheel
 
 ## The phone's on-screen buttons; null off a touch device.
 var _touch: ScTouch = null
