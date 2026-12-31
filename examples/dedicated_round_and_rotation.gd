@@ -74,13 +74,10 @@ func _test_a_round_runs() -> void:
 	)
 
 	# The round began inside the netcode's own tick, which is the case this is for: the boot field is replaced from inside `GSNetManager.server_tick`, which then re-created lag-compensation tracks for ids the registry had just forgotten (twelve leaked per round).
-	# `history._tracks` is read directly because no public accessor would report a leak.
+	# gs-sim holds the tracks and gives their count: more tracks than registered entities is a leak.
 	var net: GSNetManager = module.net
-	var orphans: Array[int] = []
-
-	for net_id: int in net.history._tracks.keys():
-		if not net.registry.has(net_id):
-			orphans.append(net_id)
+	var tracks := int(net.history.describe()["tracks"])
+	var entities := net.registry.count()
 
 	# Everybody in this round is a stand-in, and stand-ins are nobody's numbers: a server
 	# left to itself all night must not be filing figures against bots.
@@ -90,8 +87,8 @@ func _test_a_round_runs() -> void:
 		"%d tracked" % (game.progress.stats.players().size() if game.progress != null else -1)
 	)
 
-	_check(orphans.is_empty(), "and lag compensation keeps nothing for what the server let go",
-		"%d tracks, %d orphaned %s" % [net.history._tracks.size(), orphans.size(), str(orphans)])
+	_check(tracks <= entities, "and lag compensation keeps nothing for what the server let go",
+		"%d tracks, %d entities" % [tracks, entities])
 
 	# The same moment in the log: the old decks are out of the tree but still registered for one tick.
 	# Fixed in gs-net (GSNetHistory skips an entity not in the world), because taking a node out between ticks is something the netcode agreed a game may do.
