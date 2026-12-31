@@ -159,11 +159,8 @@ func _draw_wind_heading() -> Vector3:
 ## feel it as what they push). An acceleration rather than a force, so a crate and a monolith drift at the same
 ## rate, as wind does.
 func _apply_wind(delta: float) -> void:
-	if active.wind <= 0.0:
-		return
-	var sim := native_loops.sim
-	if sim != null:
-		sim.call(&"blow", props.all_props(), players, _wind_heading * active.wind, delta, GSFpsState.Mode.AIR)  # perf-lint: allow dynamic_call one a tick
+	if native_loops.sim != null:
+		native_loops.sim.apply_wind(self, delta)
 
 
 func _advance_quake(delta: float) -> void:
@@ -184,31 +181,16 @@ func _advance_quake(delta: float) -> void:
 ## the model needs one consistent set: what tips a platform is the sum, and the sum has to be taken between one step
 ## and the next, not by whichever arrived last.
 func _load_platforms() -> void:
-	var sim := native_loops.sim
-	if sim == null:
-		return
-	var rows: Array = sim.call(&"gather_loads", players, props.all_props())  # perf-lint: allow all one call a tick, five packed rows back
-	platforms.load_all(rows)
+	if native_loops.sim != null:
+		native_loops.sim.load_platforms(self)
 
 
 ## Watches everything in the air for the moment it stops being in the air: a velocity drop rather than a contact
 ## signal, because an impulse is not readable in `linear_velocity` until its step has run. It needs no contact
 ## monitoring and a headless suite can drive it by hand.
 func _watch_props(delta: float) -> void:
-	var sim := native_loops.sim
-	if sim == null:
-		return
-	var all := props.all_props()
-	var from := 0
-	while true:
-		var hit: Array = sim.call(&"landing", all, from, _prop_velocity, config.impact_min_speed, config.impact_loss)  # perf-lint: allow all one call a tick and one a landing
-		if hit.is_empty():
-			return
-		var index: int = hit[0]
-		var at: Vector3 = hit[1]
-		var speed: float = hit[2]
-		_land(all[index], at, speed, delta)
-		from = index + 1
+	if native_loops.sim != null:
+		native_loops.sim.watch_props(self, delta)
 
 
 ## Something arrived. What it hit, and what that cost.
@@ -236,78 +218,13 @@ func _land(prop: GSPropInstance, at: Vector3, speed: float, _delta: float) -> vo
 ## and the tier-four prop is not survivable, the same ordering the platforms are hurt in and the reason the tiers
 ## can be read off the sky.
 func _crush_nearby(at: Vector3, impulse: float) -> void:
-	if combat == null or impulse <= 0.0:
-		return
-
-	for id: StringName in players:
-		var player: ScPlayer = players[id]
-
-		if player.riding or not player.is_alive():
-			continue
-
-		var offset := player.controller.state.position + Vector3.UP * 0.9 - at
-
-		if offset.length() > config.impact_hurt_radius:
-			continue
-
-		var falloff := 1.0 - clampf(offset.length() / config.impact_hurt_radius, 0.0, 1.0)
-		var amount := impulse * config.impact_hurt_per_impulse * falloff
-
-		if amount < 1.0:
-			continue
-
-		var damage := GSDamage.make(0, player.entity_id, amount, null)
-		damage.point = player.controller.state.position
-		damage.direction = Vector3.DOWN
-		# [b]Stamped, and a damage event with no tick is refused for ever.[/b] Spawn protection compares
-		# against `invulnerable_until_tick`, and a tick of zero is always before it — so every crush in the
-		# handover would be silently discarded and the ones after it would not, with nothing to say why.
-		damage.tick = _tick
-		damage.context = {"why": DIED_CRUSHED}
-
-		var _applied := combat.apply_damage(damage)
-
-		# Knocked sideways as well as hurt, because a landing that leaves somebody standing exactly where they
-		# were is the one thing here that would look broken from every angle — and on a platform that is
-		# already leaning, being shoved is most of the danger.
-		var shove := Vector3(offset.x, 0.0, offset.z)
-
-		if shove.length() > 0.01:
-			player.controller.state.velocity += shove.normalized() * minf(
-				impulse * 0.004 * falloff, 9.0
-			)
+	if native_loops.sim != null:
+		native_loops.sim.crush_nearby(self, at, impulse)
 
 
-## Everybody who has run out of map, by a height comparison rather than a trigger volume: the floor is the only
-## thing nobody survives, and at speed a falling body crosses a sixteen-unit trigger between two ticks without ever
-## being inside it.
 func _watch_falls() -> void:
-	if combat == null:
-		return
-
-	for id: StringName in _maybe_fallen():
-		var player: ScPlayer = players.get(id)
-
-		if player == null or not player.is_alive() or not can_be_harmed(id):
-			continue
-
-		if player.riding:
-			_watch_rider_fall(player)
-			continue
-
-		# Reaching the floor, not passing through it: see FLOOR_REACH.
-		if player.controller.state.position.y > config.kill_height + FLOOR_REACH:
-			continue
-
-		_kill_by_fall(player, player.controller.state.position)
-
-
-## Who [method _watch_falls] has to look at: the riders and whoever is at the floor, found in one native call, or
-## everybody.
-# native-twin: GSSimCopter.fallen
-func _maybe_fallen() -> Array[Variant]:
-	var sim := native_loops.sim
-	return sim.fallen(players, config.kill_height + FLOOR_REACH)[0] if sim != null else NOBODY
+	if native_loops.sim != null:
+		native_loops.sim.watch_falls(self)
 
 
 ## A rider falls with the machine; skipping riders made the floor survivable. A rider's own position is where they

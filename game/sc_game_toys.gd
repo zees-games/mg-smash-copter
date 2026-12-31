@@ -12,10 +12,8 @@ var _own_command: bool = not ScNative.is_stock(self, "sc_game.gd", ["weapon_comm
 ## `GSHealth` would be a client deciding who dies.
 # native-twin: GSSimArmedTurn.run
 func _advance_weapons() -> void:
-	if phase != Phase.SHOWDOWN or combat == null or _who == null:
-		return
-	if _turn != null and physics != null:
-		_turn.run(self, _who.armed(players, &""), toys if authoritative else null, physics.layer_mask(&"world"), _own_command)
+	if native_loops.sim != null:
+		native_loops.sim.advance_weapons(self)
 
 
 ## What a shot does to the toys. A subclass may answer its own, here and in the hooks below: gs-sim calls one only when a
@@ -91,11 +89,8 @@ signal toy_sound(id: StringName, at: Vector3, strength: float)
 
 ## Everybody against the toys, after they moved: a walk into a ball sends it on. Server side.
 func _advance_toys(delta: float) -> void:
-	if toys == null or toys.count() == 0 or native_loops.sim == null:
-		return
-	var rows: Array[Variant] = native_loops.sim.walkers(players)
-	var _pushed: int = toys.push_all(rows[0], rows[1], rows[2], rows[3])
-	toys.advance(delta)
+	if native_loops.sim != null:
+		native_loops.sim.advance_toys(self, delta)
 
 
 ## A player's movement command as a weapon command: fire, alt-fire and reload are the movement command's three spare
@@ -107,16 +102,8 @@ func weapon_command_for(player: ScPlayer) -> GSWeaponCommand:
 
 ## Turns each pilot's keys into a chopper's controls, and drops what they asked to drop.
 func _fly_choppers(delta: float) -> void:
-	if _who == null or ride == null or vehicles == null:
-		return
-
-	# Below 0 is no crates at all.
-	var every := config.chopper_drop_interval if config.chopper_may_drop and cannon != null else -1.0
-
-	for asked: Array in _who.fly(
-			players, ride._rider_vehicle, vehicles._vehicles, GSVehicleCommand, ScCopter.META_CYCLIC, _copter_drop,
-			GSFpsCommand.BUTTON_USER_0, every, delta):
-		_on_drop_asked(asked[0], asked[1])
+	if native_loops.sim != null:
+		native_loops.sim.fly_choppers(self, delta)
 
 
 ## The pilot's trigger, which drops a prop rather than firing anything: a chopper that only flies is a sightseeing

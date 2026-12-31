@@ -15,20 +15,8 @@ var _bot_no_rids: Array[RID] = []
 
 ## Runs every stand-in for a tick.
 func _drive_bots(delta: float) -> void:
-	var minds := _bot_minds
-	if minds == null:
-		return
-	var decks := platforms.native_field() if platforms != null else null
-	if decks == null:
-		return
-	var showdown := phase == Phase.SHOWDOWN
-	if showdown:
-		_setup_bot_ground()
-		_bind_bot_sight()
-	var clock := PackedFloat64Array([_bot_now(), delta, float(_tick), 1.0 if showdown else 0.0,  # perf-lint: allow alloc one a tick
-		deg_to_rad(config.bot_lean_notice_degrees), config.bot_spray_metres, config.bot_advance_metres])
-	minds.drive(players, sides, decks,
-		clock, GSBotSettings.of(self), _bot_sight if showdown else null)
+	if native_loops.sim != null:
+		native_loops.sim.drive_bots(self, delta)
 
 
 ## What a stand-in's aim is doing: `[target entity id or -1, engaged at, first shot at, that

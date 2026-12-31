@@ -379,95 +379,34 @@ func _build_progress() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not authoritative or match_node == null or external_tick:
-		return
-
-	simulate(delta)
+	if native_loops.sim != null:
+		native_loops.sim.physics(self, delta)
 
 
-## One simulated tick, counted by this world. What an offline client and the suite use.
+## One simulated tick, counted by this world.
 func simulate(delta: float) -> void:
-	_tick += 1
-
-	if hold_clock.is_valid() and hold_clock.call():
-		_step_bodies_only(delta)
-		return
-
-	_step(delta)
+	if native_loops.sim != null:
+		native_loops.sim.simulate(self, delta)
 
 
-## A tick under a cover: the bodies move, nothing else happens. A dead body is left alone.
 func _step_bodies_only(delta: float) -> void:
 	_walk(delta, true)
 
 
-## Everybody's movement: the native rows, else one player at a time. Under a cover, only the living.
-# hot-script: rows.tick is native; the loop is for custom hull views and covered ticks
 func _walk(delta: float, covered: bool) -> void:
-	if not covered and authoritative and config.native_walk and rows.ready(players, hull_view, body_rules):
-		rows.tick(_tick, delta, hull_view)
-		return
-
-	rows.release()
-
-	for id: StringName in players:
-		var body := players[id] as ScPlayer
-
-		if not covered or body.is_alive():
-			step_against_view(id, _tick, body.simulate.bind(_tick, delta))  # perf-lint: allow dynamic_call the per-player fallback walk, moved here
+	if native_loops.sim != null:
+		native_loops.sim.walk(self, delta, covered)
 
 
-## One simulated tick, numbered by the netcode. What the bridge uses.
-##
-## The tick number comes from outside, since clients reconcile against it, but the step stays a fixed `1 / tick_rate`: a frame-delta step runs differently on a server having a bad second.
+## The netcode supplies the tick number. The step stays fixed.
 func tick_once(tick: int) -> void:
-	if match_node == null:
-		return
-
-	_tick = tick
-	_step(delta_for_tick())
+	if native_loops.sim != null:
+		native_loops.sim.tick_once(self, tick)
 
 
 func _step(delta: float) -> void:
-	_advance_phase(delta)
-	_advance_specials(delta)
-	_advance_flashlights()
-
-	_walk(delta, false)
-
-	if authoritative:
-		_advance_toys(delta)
-
-	_drive_bots(delta)
-	_fly_choppers(delta)
-	_apply_wind(delta)
-	_load_platforms()
-
-	platforms.step(delta)
-
-	_watch_props(delta)
-	_watch_falls()
-	_advance_weapons()
-
-	if phase == Phase.SURVIVAL:
-		cannon.advance(delta, round_elapsed, active)
-	else:
-		# Aged even when it is not firing, so the map clears itself during the showdown
-		# rather than holding whatever was in the air when the clock ran out.
-		cannon.advance(delta, round_elapsed, ScSpecials.Active.new())
-
-	if combat != null:
-		combat.tick(_tick, delta)
-
-	# After every death this tick has produced, so a death camera that runs out on this tick
-	# hands over to somebody who is actually still up.
-	if spectate != null:
-		spectate.advance(_tick)
-
-	if not sides_are_playable():
-		return
-
-	match_node.tick(_tick)
+	if native_loops.sim != null:
+		native_loops.sim.step_game(self, delta)
 
 
 # The flashlight
@@ -488,13 +427,8 @@ func _flashlight_layout_id() -> String:
 
 ## A new layout sets everybody's light by the sky's mood (a lit sky starts dark). Server side.
 func _advance_flashlights() -> void:
-	if not authoritative or _lights == null:
-		return
-	var layout_id := _flashlight_layout_id()
-	var anew := layout_id != _flashlight_layout
-	_flashlight_layout = layout_id
-	if _lights.unlit(players, anew):
-		_lights.light(players, ScFlashlight.starts_on(flashlight_conf(), layout_id))
+	if native_loops.sim != null:
+		native_loops.sim.advance_flashlights(self)
 
 
 ## gs-sim's pass over everybody's flashlight, made once.

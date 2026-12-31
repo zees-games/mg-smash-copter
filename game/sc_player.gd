@@ -307,24 +307,7 @@ func simulate(tick: int, delta: float) -> void:
 ## The keys of this tick, before the move. False when the motor is not to run.
 # hot-script: keys and the freeze are game state, gathered once a player a tick
 func before_tick(delta: float) -> bool:
-	# The world calls this by name, so a body the load gate froze is skipped here.
-	if is_inside_tree() and not can_process():
-		return false
-
-	if sampler != null:
-		# Settling under the cover runs the body with its input off (falls, lands, no keys).
-		var gate := GSLoadGate.of(self) if is_inside_tree() else null
-		var sampled := sampler.sample(delta) if gate == null or gate.is_open() else GSFpsCommand.new()
-
-		if command_stamp.is_valid():
-			command_stamp.call(sampled)  # perf-lint: allow dynamic_call the net's stamp on a player's own command
-
-		controller.apply_command(sampled)
-
-	# Sampled above and then dropped: those same keys are what a chopper is flown with,
-	# and the world reads the pending command out for that. Not simulating is what stops
-	# the controller writing its own answer into a transform the vehicle owns.
-	return not riding
+	return _native.sim.before_player(self, delta) if _native.sim != null else false
 
 
 ## The top speed's share this tick: the weapon's ADS pace while the rig says it is aimed, else 1.
@@ -356,41 +339,17 @@ func after_tick() -> void:
 ## and read the same rig rule, so the prediction agrees. The top speed is scaled for the one tick and put back (the tunables are shared).
 ## [param served]: the server's own tick, which may go through [member walk]. A client's replay never does.
 func step_controller(tick: int, delta: float, served: bool = false) -> void:
-	var rig := _rig()
-	# The motor's own tunables, not `controller.tunables`: `retune` replaces that object at a special without rebuilding the motor, which keeps the one it was built with.
-	var tunables: GSFpsTunables = controller.motor.tunables if controller.motor != null else controller.tunables
-	var scale := rig.ads_move_scale() if rig != null else 1.0
-
-	if tunables == null or scale >= 1.0:
-		_tick_controller(tick, delta, served)
-		return
-
-	var kept := tunables.max_speed
-	tunables.max_speed = kept * clampf(scale, 0.05, 1.0)
-	_tick_controller(tick, delta, served)
-	tunables.max_speed = kept
-
-
-func _tick_controller(tick: int, delta: float, served: bool) -> void:
-	var walking := served and config != null and config.native_walk
-	if walking and not _walk_looked:
-		_walk_looked = true
-		if ResourceLoader.exists(ROSTER_WALK):
-			walk = (load(ROSTER_WALK) as GDScript).new()
-	if walk == null or not walking:
-		controller.simulate_tick(tick, delta)
-		return
-	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
+	if _native.sim != null:
+		_native.sim.move_player(self, tick, delta, served)
 
 
 ## After the move, which is the only place the carry can go.
 func _on_simulated(_tick: int, state: GSFpsState) -> void:
-	var sim := _native.sim if platforms != null else null
-	if sim == null:
+	if _native.sim != null and platforms != null:
+		_native.sim.carry_player(self)
+	else:
 		global_position = state.position
 		standing_on = -1
-		return
-	sim.call(&"carry", self, state, platforms._by_body, platforms.decks)  # perf-lint: allow dynamic_call one a player a tick, the whole carry
 
 
 ## The body this player was standing on last tick, and where it was, so that a machine that

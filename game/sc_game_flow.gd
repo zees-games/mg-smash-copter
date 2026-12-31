@@ -504,20 +504,8 @@ func _place_players() -> void:
 
 ## The clock, and the one handover it decides.
 func _advance_phase(delta: float) -> void:
-	if phase == Phase.IDLE:
-		return
-
-	round_elapsed += delta
-
-	match phase:
-		Phase.SURVIVAL:
-			if round_elapsed >= config.survival_seconds:
-				_begin_handover()
-		Phase.HANDOVER:
-			if round_elapsed >= config.showdown_starts_at():
-				_begin_showdown()
-		Phase.SHOWDOWN:
-			pass
+	if native_loops.sim != null:
+		native_loops.sim.advance_phase(self, delta)
 
 
 ## The teleport, the weapons, and the few seconds nobody can fire: a player is moved sixty metres, handed a weapon
