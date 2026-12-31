@@ -109,26 +109,9 @@ func _fly_choppers(delta: float) -> void:
 ## The pilot's trigger, which drops a prop rather than firing anything: a chopper that only flies is a sightseeing
 ## tour, and one that can put a crate on somebody's platform is a second cannon with a person aiming it, which has
 ## to be overhead and so can be seen coming.
-func _on_drop_asked(copter: GSVehicleInstance, player: ScPlayer) -> void:
-	var body := copter.body()
-
-	if body == null:
-		return
-
-	var bay := body.get_node_or_null(^"DropBay") as Node3D
-	var from := bay.global_position if bay != null else body.global_position - Vector3.UP * 2.2
-
-	# It leaves with the machine's own velocity, which is what makes aiming one a skill
-	# rather than a button: a crate dropped from a chopper doing fifteen metres a second
-	# lands a long way in front of where it was let go.
-	var tier := clampi(config.chopper_drop_tier, 1, ScContent.TIERS)
-	var dropped := cannon.drop(from, body.linear_velocity, tier)
-
-	if dropped != null:
-		_copter_drop[copter.instance_id] = 0.0
-		GSLog.debug(CHANNEL, "a chopper dropped something", {
-			"pilot": String(player.player_id),
-		})
+func _on_drop_asked(copter: GSVehicleInstance, _player: ScPlayer) -> void:
+	if native_loops.sim != null:
+		native_loops.sim.drop_chopper(self, copter)
 
 
 func _on_platform_collapsed(index: int, why: StringName) -> void:

@@ -300,6 +300,7 @@ var _last_special_tick: int = -100000
 
 ## id -> seconds left. A start-of-round special is not in here; it lasts the round.
 var _special_until: Dictionary = {}
+var _specials: Array[ScSpecials.Special] = ScSpecials.all()
 
 ## The special this whole round is being played under, or an empty name.
 var _round_special: StringName = &""

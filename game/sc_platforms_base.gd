@@ -164,6 +164,7 @@ class Deck extends RefCounted:
 
 ## Every platform, in layout order. The index is what the wire carries.
 var decks: Array[Deck] = []
+var _impact_sim: RefCounted = GSNativeHooks.make(&"GSSimCopter", "the platforms do not react")
 
 ## The world's gravity, handed in by the game so this file reads one number rather than
 ## asking a physics space it does not own.

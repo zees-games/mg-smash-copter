@@ -68,43 +68,12 @@ func _on_specials_over(ids: Array[Variant]) -> void:
 
 ## Mid-round specials: when one starts, and when the running ones stop.
 func _advance_specials(delta: float) -> void:
-	var over: Array[Variant] = _who.run_out(_special_until, delta) if _who != null else []
-	var changed := not over.is_empty()
-
-	if changed:
-		_on_specials_over(over)
-
-	if _may_roll_mid_round():
-		var stream := random.stream(&"specials")
-		var special := ScSpecials.pick(config, stream)
-
-		if special != null and not _special_until.has(special.id) and special.id != _round_special:
-			_special_until[special.id] = config.special_seconds
-			_last_special_tick = _tick
-			changed = true
-			special_changed.emit(special.id, true, special.blurb)
-			GSLog.info(CHANNEL, "something changed mid-round", {
-				"special": String(special.id),
-			})
-
-	if changed:
-		_refold()
-
-	_advance_quake(delta)
+	if native_loops.sim != null:
+		native_loops.sim.specials(self, delta)
 
 
 func _may_roll_mid_round() -> bool:
-	if not config.specials_enabled or not config.specials_mid_round:
-		return false
-
-	if phase != Phase.SURVIVAL:
-		return false
-
-	# A pure function of the tick, which is why gs-core has a schedule: a server and a replay of it agree when the
-	# gravity went off without a message, where a per-tick roll from a stream would differ on a machine that had
-	# drawn a different number of times.
-	var plan := ScSpecials.schedule(config, tick_rate)
-	return plan.fires_at(random.stream(&"special_clock"), _tick, _last_special_tick)
+	return native_loops.sim != null and native_loops.sim.roll_special(self)
 
 
 ## Recomputes what is in force and puts it on everything that reads it. [b]One place, and everything
@@ -164,17 +133,8 @@ func _apply_wind(delta: float) -> void:
 
 
 func _advance_quake(delta: float) -> void:
-	if active.quake <= 0.0:
-		_since_quake = 0.0
-		return
-
-	_since_quake += delta
-
-	if _since_quake < active.quake_interval:
-		return
-
-	_since_quake = 0.0
-	platforms.shake_all(random.stream(&"quake"), active.quake)
+	if native_loops.sim != null:
+		native_loops.sim.quake(self, delta)
 
 
 ## Tells every platform what is standing on it this tick, gathered here rather than pushed by each thing, because
@@ -195,23 +155,8 @@ func _watch_props(delta: float) -> void:
 
 ## Something arrived. What it hit, and what that cost.
 func _land(prop: GSPropInstance, at: Vector3, speed: float, _delta: float) -> void:
-	var impulse := prop.def.mass * speed
-
-	var index := platforms.index_at(at.x, at.z)
-
-	if index >= 0 and platforms.is_on(index, at, 2.2):
-		var outcome := platforms.report_impact(index, prop.def.mass, speed, at)
-
-		if outcome == ScPlatforms.Impact.NONE:
-			return
-
-	# And the prop's own health, which is gs-props' half: a barrel that lands hard goes off, a crate splits,
-	# a boulder does not notice. `impact` is a SPEED test rather than a damage one for exactly this reason —
-	# what breaks a crate is how fast the floor arrived, not how many times it has been leant on.
-	if prop_damage != null:
-		var _broke := prop_damage.impact(prop.instance_id, speed, ScContent.WORLD_OWNER)
-
-	_crush_nearby(at, impulse)
+	if native_loops.sim != null:
+		native_loops.sim.land(self, prop, at, speed)
 
 
 ## Who was standing where that landed, hurt in proportion to the momentum: a crate at terminal velocity is a bruise

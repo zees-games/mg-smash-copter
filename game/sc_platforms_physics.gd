@@ -73,85 +73,17 @@ func lift_at(index: int, x: float, z: float) -> float:
 ##
 ## [param kilos] and [param speed] are the body's mass and arrival speed; everything is decided from their product, the momentum the platform absorbs.
 func report_impact(index: int, kilos: float, speed: float, at: Vector3) -> Impact:
-	var deck := deck_at(index)
-
-	if deck == null or not deck.is_standing():
-		return Impact.NONE
-
-	var impulse := absf(kilos) * absf(speed)
-
-	if impulse <= 0.0:
-		return Impact.NONE
-
-	var offset := Vector2(at.x - deck.centre.x, at.z - deck.centre.z)
-
-		# Dead centre has no lever arm, so a minimum arm of a quarter of the platform keeps a monolith on the pillar from being absorbed unnoticed.
-	if offset.length() < deck.half * 0.25:
-		var direction := offset.normalized() if offset.length() > 0.01 else Vector2(1.0, 0.0)
-		offset = direction * deck.half * 0.25
-
-	if deck.is_rested():
-		# A bridge has no spring to lean, so the blow goes to the two lips it rests on, shared
-		# as a weight is. Its own health below still takes the damage.
-		var share := _share_along(deck, at.z)
-		var ends := [deck.supports.x, deck.supports.y]
-		var lips := [deck.lips.x, deck.lips.y]
-		var weights := [1.0 - share, share]
-
-		for end in range(2):
-			var support: Deck = decks[int(ends[end])]
-
-			if not support.is_standing():
-				continue
-
-			var arm := Vector2(at.x - support.centre.x, float(lips[end]) - support.centre.z)
-			support.lean_velocity += arm * impulse * float(weights[end]) \
-				* config.platform_impact_gain / maxf(config.platform_inertia, 1.0)
-			support.sink_velocity -= impulse * float(weights[end]) \
-				/ maxf(config.platform_inertia * 4.0, 1.0)
-	else:
-		deck.lean_velocity += offset * impulse * config.platform_impact_gain \
-			/ maxf(config.platform_inertia, 1.0)
-
-		# And it is pressed down, so a heavy landing is visible even on a platform that was
-		# hit square.
-		deck.sink_velocity -= impulse / maxf(config.platform_inertia * 4.0, 1.0)
-
-	var outcome := Impact.WOBBLE
-
-	if impulse >= config.platform_shatter_impulse:
-		# [b]Gone, whatever its health.[/b] This is the tier-four case and it is the one
-		# thing in the round nobody can do anything about except not be there.
-		outcome = Impact.SHATTERED
-		struck.emit(index, at, impulse, outcome)
-		_collapse(index, deck, WHY_SHATTERED)
-		return outcome
-
-	deck.health -= impulse / maxf(config.platform_toughness, 1.0)
-
-	if deck.health <= 0.0:
-		outcome = Impact.TOPPLED
-		struck.emit(index, at, impulse, outcome)
-		_collapse(index, deck, WHY_BROKEN)
-		return outcome
-
-	struck.emit(index, at, impulse, outcome)
-	return outcome
+	return _impact_sim.report_impact(self, index, kilos, speed, at) as Impact if _impact_sim != null else Impact.NONE
 
 
 ## Leans every platform at once, which is what an earthquake is.
 ##
 ## [param strength] is in radians per second of lean velocity, in a direction drawn from [param stream] so peers on one seed shake the same way.
 func shake_all(stream: GSRandomStream, strength: float) -> void:
-	for deck in decks:
-		if not deck.is_standing():
-			continue
-
-		var angle := stream.next_range_f(0.0, TAU)
-		deck.lean_velocity += Vector2(cos(angle), sin(angle)) * strength
+	if _impact_sim != null:
+		_impact_sim.shake_decks(self, stream, strength)
 
 
-## Takes a platform off its pillar by hand: a round ending, an admin, a test.
 func collapse(index: int, why: StringName = WHY_ROUND) -> bool:
 	var deck := deck_at(index)
 
