@@ -618,52 +618,8 @@ func _notification(what: int) -> void:
 ##
 ## Offline this does nothing and the world ticks itself. Connected, the local player is simulated by the PREDICTOR from the command that was sent, and a second sample would predict something the server was not told.
 func _physics_process(delta: float) -> void:
-	if _offline:
-		_drive_offline(delta)
-		return
-
-	if net == null or not net.is_running() or bridge == null:
-		return
-
-	# The clock says how many ticks this frame is worth, which on a client whose engine runs at the server's rate is almost always exactly one.
-	# Snapshots read since the last frame are reconciled before the clock moves: the replay runs to the clock's tick, and after `advance` that is a tick `predict_tick` has yet to simulate, so it was played twice.
-	net.flush_reconcile()
-
-	var ticks := net.clock.advance(delta)
-
-	# The clock has advanced; only the sampling waits, so the mouse does not pile up a turn
-	# behind the cover and the server sees an idle body until it lifts.
-	if _covered():
-		return
-
-	var move := _sampler.sample(delta) if _sampler != null else GSFpsCommand.new()
-	_stamp(move)
-
-		# Each pass is its own tick: `advance` has moved the clock by all of them, so `input_tick()` is the LAST one every pass, and a two-tick frame would send the second twice and the first never, leaving the predictor's replay stopped at the hole. Arithmetic here, not a new gs-net call, so a pack runs on whatever shell the player has.
-	for i in range(ticks):
-		if not net.clock.is_synced():
-			continue
-
-		bridge.client_tick(net.clock.input_tick() - (ticks - 1 - i), move, _slot, _aim_sent())
-
-	_drive_view_model(move)
-
-
-## Offline the world samples for itself; what is left is the buttons this file owns.
-func _drive_offline(_delta: float) -> void:
-	if player == null or player.sampler == null:
-		return
-
-	_follow_look()
-
-	var pending := player.controller.current_command
-
-	if pending != null:
-		_stamp(pending)
-		player.wanted_slot = _slot
-		player.aiming = _aim_sent()
-
-	_drive_view_model(pending)
+	if _sim != null:
+		_sim.physics_client(self, delta)
 
 
 ## A hit the server confirmed for this player's shot: the marker, and zee's red burst on the body
@@ -682,78 +638,8 @@ func _on_hit(point: Vector3, killed: bool, headshot: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	_sync_touch()
-	var _shown := present_frame(
-		net, game, player, not third_person, delta, -1.0, _watched_through_eyes()
-	)
-	if killcam != null and game != null:
-		killcam.frame()
-
-	if camera == null or player == null:
-		return
-
-	_present_aim()
-
-	# [b]Before the rig, and instead of it.[/b] The rig below hangs the camera off the
-	# player's own node, and a player who is out is a body at the kill height.
-	if _drive_spectator_camera():
-		_present_effects(delta)
-		return
-
-		# Drawn every FRAME from the controller's interpolated view, not per tick: a camera advanced in bursts is a 47% apparent-speed change several times a second, which reads as jitter with every number correct.
-	var state := player.controller.state
-	var pitch := deg_to_rad(state.pitch)
-	var yaw := deg_to_rad(state.yaw)
-
-	var rig: Node3D = camera
-
-	if _arm != null and is_instance_valid(_arm):
-		rig = _arm
-
-	# The camera's half of the weapon's recoil. Added here rather than by the weapon,
-	# because this line writes the angles from scratch every frame and would undo it; and
-	# only here, never to the command — the shot already went where the command pointed.
-	if weapons != null:
-		var punch := weapons.view_punch()
-		pitch += deg_to_rad(punch.x)
-		yaw += deg_to_rad(punch.y)
-
-	rig.rotation = Vector3(pitch, yaw, 0.0)
-
-		# And the position from between the last two ticks: the rig hangs off the node, which only moves on a tick, so the camera advanced in steps (160 of 288 frames did not move at 64 ticks and 144 fps). `render_state` blends by the engine's physics fraction. Written globally, because the tick writes the node and prediction reads it back.
-		#
-		# Not while riding: the controller is not simulated, the machine carries the node, and a blend between ticks that never happened would drag the view backwards.
-	if not player.riding:
-		var drawn := player.controller.render_state()
-		rig.global_position = drawn.position + Vector3(0.0, _rig_height, 0.0)
-	else:
-		rig.position = Vector3(0.0, _rig_height, 0.0)
-
-	if weapons != null:
-		var speed := Vector2(state.velocity.x, state.velocity.z).length()
-		weapons.drive_view(
-			Vector2(state.yaw, state.pitch),
-			speed,
-			state.mode != GSFpsState.Mode.AIR,
-			state.crouch_fraction > 0.5
-		)
-
-	_present_effects(delta)
-
-
-func _present_effects(delta: float) -> void:
-	_present_flashlights()
-
-	# The ears are wherever the eyes are, which for somebody who is out is the spectator
-	# camera — so a player watching a team-mate hears what that team-mate hears.
-	if audio != null:
-		audio.listen_from(camera.global_position)
-		var _creaked := audio.present(game.platforms, game.config.platform_collapse_lean)
-		audio.keep_walkers(game.players.values())
-
-	if game.effects != null:
-		game.effects.viewer_position = camera.global_position
-		game.effects.advance(delta)
+	if _sim != null:
+		_sim.frame_client(self, delta)
 
 
 ## Whether the camera is this player's own eye (first person, not watching anybody).

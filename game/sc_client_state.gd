@@ -41,6 +41,11 @@ const CHASE_UP := 2.1
 @export var third_person: bool = false
 
 var game: ScGame = null
+var _sim: RefCounted = GSNativeHooks.make(&"GSSimCopter", "the client cannot draw")
+var _round_frame: RefCounted = ScRoundFrame.native
+var _touch_live: Variant = null
+var _free_cam_type: Script = GSSpectatorFreeCam
+var _roam_binding: StringName = ScBindings.ROAM
 
 ## The flashlight on the eye and the others' beams (sc_client_flashlight.gd).
 var flash: GSFlashlight = null

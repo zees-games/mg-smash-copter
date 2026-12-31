@@ -196,6 +196,7 @@ func spectate_step(direction: int) -> void:
 
 ## Everybody's figure of one frame, posed in one native call at the end of [method present_frame].
 static var _figures := GSHumanoidFigureBatch.new()
+var _frame_figures: GSHumanoidFigureBatch = _figures
 
 
 ## What a frame draws that a tick does not: the netcode's interpolation (nothing else writes a remote

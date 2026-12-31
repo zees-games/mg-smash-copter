@@ -32,6 +32,7 @@ func _build_killcam() -> void:
 	killcam.players_fn = func() -> Array: return game.players.values() if game != null else []
 	killcam.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key) if game != null else null
 	killcam.shot_fn = _killcam_shot
+	killcam._client = self
 	killcam.colour_fn = func(p: ScPlayer) -> Color: return _team_colour(game.team_of(p.player_id))
 	killcam.seconds_fn = func() -> float: return _killcam_sec if _killcam_sec >= 0.0 else game.config.killcam_seconds
 	killcam.hide_while_playing = [hud, chat.window if chat != null else null]

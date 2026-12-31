@@ -518,17 +518,12 @@ func _game_hibernation(hibernating: bool) -> void:
 ## Keeps enough people in the round for there to be one.
 ##
 ## Two sides with somebody on each, or an elimination round ends the instant a side has nobody and restarts several times a second, each correctly decided so nothing errors. A stand-in leaves the moment a person takes their place.
+var _sim: RefCounted = GSNativeHooks.make(&"GSSimCopter", "the roster and vote do not tick")
+
+
 func _game_tick(_tick: int, delta: float) -> void:
-	if vote != null:
-		vote.advance(delta)
-
-	_since_roster_check += delta
-
-	if _since_roster_check < ROSTER_INTERVAL:
-		return
-
-	_since_roster_check = 0.0
-	_keep_the_round_full()
+	if _sim != null:
+		_sim.module_tick(self, delta)
 
 
 func _keep_the_round_full() -> void:

@@ -266,19 +266,8 @@ func _follow_look() -> void:
 
 ## Puts this game's three buttons and the slot onto a command.
 func _stamp(command: GSFpsCommand) -> void:
-	if command == null:
-		return
-
-	if is_roaming():
-		# The roaming spectator flies a camera and does not walk the dead body about, online
-		# (the command sent) and offline (`command_stamp` on the world's own sample).
-		command.move = Vector2.ZERO
-		command.buttons = 0
-		return
-
-	command.set_button(ScNetCommand.BUTTON_FIRE, _firing)
-	command.set_button(ScNetCommand.BUTTON_ALT, _alt)
-	command.set_button(ScNetCommand.BUTTON_RELOAD, _reloading)
+	if _sim != null:
+		_sim.stamp_client(self, command)
 
 
 ## Whether the sights may come up: on foot (never in a chopper), first person, the pointer ours, alive, not watching and not under the cover.
@@ -315,47 +304,15 @@ var _gun_turn: RefCounted = GSNativeHooks.make(&"GSSimArmedTurn", "the drawn gun
 
 # native-twin: GSSimArmedTurn.drawn
 func _drive_view_model(command: GSFpsCommand) -> void:
-	if weapons == null or player == null or _gun_turn == null:
-		return
-	var gun := _gun_command_last
-	_gun_command_last = _gun_command
-	_gun_command = gun
-	var busy: bool = _gun_turn.drawn(
-			weapons, command, gun, _slot, _aim_sent(), game.round_number * 100000 + Engine.get_physics_frames())
-	_drawn_quiet = 0.0 if busy else _drawn_quiet + 1.0 / float(maxi(game.tick_rate, 1))
-	var _corrected := correct_drawn()
+	if _sim != null:
+		_sim.drawn_client(self, command)
 
 
 ## Brings the drawn gun's magazine and reserve (what the HUD counts) to the server's once it has been quiet [constant DRAWN_SETTLE_SEC]: online from this player's owner-only fields, offline from the world's rig. True when it changed anything.
 ##
 ## The drawn gun predicts, so a refused shot or a fresh refill leaves its counter wrong and nothing else corrects it.
 func correct_drawn() -> bool:
-	if weapons == null or weapons.arsenal == null or _drawn_quiet < DRAWN_SETTLE_SEC:
-		return false
-
-	var source := _server_count()
-
-	if source.is_empty() or bool(source.busy):
-		return false
-
-	var arsenal := weapons.arsenal
-	var held := arsenal.current()
-
-	if held == null or int(source.slot) != arsenal.current_slot() or arsenal.is_reloading() or arsenal.is_switching():
-		return false
-
-	var changed := false
-
-	if held.def.uses_magazine() and held.magazine != int(source.magazine):
-		held.magazine = clampi(int(source.magazine), 0, held.def.magazine)
-		changed = true
-
-	if held.def.ammo_type != &"" and not held.def.infinite_reserve \
-			and arsenal.ammo().count(held.def.ammo_type) != int(source.reserve):
-		arsenal.ammo().set_count(held.def.ammo_type, maxi(int(source.reserve), 0))
-		changed = true
-
-	return changed
+	return _sim.correct_drawn(self) if _sim != null else false
 
 
 ## The server's count for this player's gun: `{magazine, reserve, slot, busy}`, or empty.

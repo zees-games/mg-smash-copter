@@ -18,6 +18,7 @@ signal over(skipped: bool)
 
 ## Every ScPlayer to record, this frame.
 var players_fn: Callable = Callable()
+var _client: Object = null
 
 ## `func(key: StringName) -> ScPlayer` or null.
 var player_for_fn: Callable = Callable()
