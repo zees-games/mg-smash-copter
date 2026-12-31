@@ -3,7 +3,6 @@ extends Node
 const ScAmbience := preload("sc_ambience.gd")
 const ScNative := preload("sc_native.gd")
 const ScPaths := preload("sc_paths.gd")
-const ScPlayer := preload("sc_player.gd")
 const ScPlatforms := preload("sc_platforms.gd")
 
 ## What this game makes a noise about, and the noise, on the client.
@@ -81,7 +80,6 @@ var muzzle := Vector3.INF
 ## deck index -> true while that platform has creaked and not yet settled back.
 var _creaking: Dictionary = {}
 var _native := ScNative.new()
-
 
 
 ## Every id, in the order a reader would look for them.
@@ -291,7 +289,6 @@ static func _flat(id: StringName, bus: StringName, concurrent: int, priority: in
 	return def
 
 
-
 func setup() -> GSResult:
 	manager = GSAudioManager.new()
 	manager.name = "Audio"
@@ -317,7 +314,8 @@ func setup() -> GSResult:
 	steps.manager = manager
 	steps.default_surface = &"concrete"
 	steps.default_gear = &"light"
-	steps.gear_of = _gear_of
+	if _native.sim != null:
+		steps.gear_of = _native.sim.gear_of
 	add_child(steps)
 	ambience = GSAudioAmbience.new()
 	ambience.name = "Ambience"
@@ -351,9 +349,6 @@ func setup() -> GSResult:
 
 
 # Asked only as a step plays: what that player has in hand.
-func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible step
-	var who := body as ScPlayer
-	return GSAudioStock.gear_of_weapon(who.held_id()) if who != null else &""
 
 
 ## Everybody this client knows steps, once a frame: players and bots alike.
@@ -375,7 +370,6 @@ func on_map(bed: StringName, surface: StringName = &"") -> void:
 func listen_from(at: Vector3) -> void:
 	if manager != null:
 		manager.listener_position = at
-
 
 
 ## A prop turned up. The cannon's bang, if it turned up at the cannon's mouth.

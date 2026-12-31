@@ -231,7 +231,7 @@ func _hands_aim(client: Node, game: ScGame) -> void:
 			_keep_alive(client)
 			await get_tree().process_frame
 		var camera: Camera3D = client.get("camera")
-		print("aim bit: sent %s, body %s, rig pace %.2f, fov %.1f" % [client.call("_aim_sent"), me.get("aiming"),
+		print("aim bit: sent %s, body %s, rig pace %.2f, fov %.1f" % [client.get("_sim").aim_sent(client), me.get("aiming"),
 			rig.ads_move_scale() if rig != null else 1.0, camera.fov])
 
 

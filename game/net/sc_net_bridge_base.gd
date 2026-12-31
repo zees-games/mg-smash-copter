@@ -24,9 +24,6 @@ const ScPlayer := preload("../sc_player.gd")
 
 const CHANNEL := "sc.net"
 
-## Bytes of acknowledgement in front of every input packet. [method GSNetManager.encode_ack].
-const ACK_BYTES := 4
-
 ## How often the round clock and the numbers behind it go out, in ticks. Twice a second, not per
 ## tick: it changes when a platform goes or a second passes, and the client advances the clock
 ## between messages (gs-sim reads it).

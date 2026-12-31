@@ -13,11 +13,6 @@ func _level_mask() -> int:
 	return game.physics.mask_of([&"world", &"prop"]) if game.physics != null else 1
 
 
-## Whether the pointer is the game's: captured. A menu frees it and the platform takes it back.
-func _pointer_ours() -> bool:
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-
-
 ## Overridden by the camera half of the client.
 func _place_camera(_seated: bool) -> void:
 	pass
@@ -32,73 +27,6 @@ func toggle_view() -> void:
 func is_spectating() -> bool:
 	return player != null and game != null and game.spectate != null \
 		and game.spectate.is_spectating(player.player_id)
-
-
-## The player whose eyes this camera is behind, so their body is not drawn around it.
-func _watched_through_eyes() -> ScPlayer:
-	if not is_spectating():
-		return null
-
-	var mode := game.spectate.mode_of(player.player_id)
-
-	if mode != GSSpectatorView.Mode.FIRST_PERSON and mode != GSSpectatorView.Mode.FREEZE_CAM:
-		return null
-
-	return game.players.get(StringName(game.spectate.watching(player.player_id)))
-
-
-## Puts the camera where [ScSpectate] says, and takes it back when a round starts. It leaves the
-## player's node while they watch (the chase arm undoes a set transform) and `_place_camera` hands
-## it back. Once a FRAME: the target's pose is the drawn one, so a tick-rate camera would step.
-func _drive_spectator_camera() -> bool:
-	if not is_spectating():
-		if camera.get_parent() == self:
-			_place_camera(player.riding)
-
-			if view_model != null and is_instance_valid(view_model):
-				view_model.visible = true
-
-		if hud != null:
-			hud.set_watching("")
-
-		return false
-
-	if camera.get_parent() != self:
-		camera.get_parent().remove_child(camera)
-		add_child(camera)
-		camera.current = true
-
-		if _arm != null and is_instance_valid(_arm):
-			_arm.queue_free()
-			_arm = null
-
-	# A view model left on is somebody else's gun drawn in front of the camera.
-	if view_model != null and is_instance_valid(view_model):
-		view_model.visible = false
-
-	# Chase and death cameras pulled out of the course by gs-spectate, given the level.
-	var manager: GSSpectatorManager = game.spectate.manager
-	if manager != null and manager.camera_world == null and game.physics != null:
-		manager.camera_world = camera.get_world_3d()
-		manager.camera_mask = _level_mask()
-
-	var where := game.spectate.camera_for(player.player_id)
-
-	if game.spectate.is_roaming(player.player_id):
-		where = _fly_free_camera()
-	else:
-		_free_cam = null
-
-	# Identity is gs-spectate's "no answer" — a target it could not find. Holding the last
-	# frame is better than a camera at the world origin, which here is inside the cannon.
-	if where != Transform3D.IDENTITY:
-		camera.global_transform = where
-
-	if hud != null:
-		game.spectate.roam_key = _key(ScBindings.ROAM)
-		hud.set_watching(game.spectate.line_for(player.player_id))
-
-	return true
 
 
 ## The free-roam key: into a free camera while out, and back onto a player from it. On a
@@ -119,47 +47,6 @@ func toggle_roam() -> void:
 
 	if not res.ok and chat != null:
 		chat.notice(res.error.message)
-
-
-func is_roaming() -> bool:
-	return game != null and game.spectate != null and player != null \
-		and game.spectate.is_roaming(player.player_id)
-
-
-## One frame of the free camera: the mouse turn folded in, then the movement keys. Seeded
-## from where the camera was on the first frame of a roam, so it starts where the spectator
-## looked. The pose is kept in the manager too, so a later hand-over starts from it.
-func _fly_free_camera() -> Transform3D:
-	if _free_cam == null:
-		_free_cam = GSSpectatorFreeCam.new()
-		_free_cam.rules = game.spectate_rules
-		_free_cam.seed_from(camera.global_transform)
-
-	var sens := deg_to_rad(_sampler.tunables.mouse_sensitivity) if _sampler != null else 0.0025
-	_free_cam.look(Vector2(-_roam_look.x, -_roam_look.y) * sens)
-	_roam_look = Vector2.ZERO
-
-	var move := Vector3.ZERO
-
-	if _pointer_ours() and not _covered():
-		move = Vector3(
-			_strength(&"gs_fps_right") - _strength(&"gs_fps_left"),
-			_strength(&"gs_fps_jump") - _strength(&"gs_fps_crouch"),
-			_strength(&"gs_fps_forward") - _strength(&"gs_fps_back"),
-		)
-
-	# Walk is the slow key here; this game has no sprint (Shift is the brake), so nothing is fast.
-	var pose := _free_cam.step(move, false, _held(&"gs_fps_walk"), get_process_delta_time())
-	var _kept := game.spectate.manager.move_free(String(player.player_id), pose.origin, pose.basis)
-	return pose
-
-
-static func _strength(action: StringName) -> float:
-	return Input.get_action_strength(action) if InputMap.has_action(action) else 0.0
-
-
-static func _held(action: StringName) -> bool:
-	return InputMap.has_action(action) and Input.is_action_pressed(action)
 
 
 ## The key an action is on, as the player has it bound.
@@ -194,45 +81,9 @@ func spectate_step(direction: int) -> void:
 			var _denied := audio.deny()
 
 
-## Everybody's figure of one frame, posed in one native call at the end of [method present_frame].
+## Everybody's figure of one frame, posed in one native call (`smash/frame.rs`).
 static var _figures := GSHumanoidFigureBatch.new()
 var _frame_figures: GSHumanoidFigureBatch = _figures
-
-
-## What a frame draws that a tick does not: the netcode's interpolation (nothing else writes a remote
-## node), every body, every beacon; returns the bodies shown. Static so the net suite drives it.
-## [param first_person]: [param own]'s camera is behind their eyes. [param alpha]: -1 asks the engine.
-static func present_frame(
-	p_net: GSNetManager,
-	p_game: ScGame,
-	own: ScPlayer,
-	first_person: bool,
-	delta: float,
-	alpha: float = -1.0,
-	watched: ScPlayer = null
-) -> int:
-	var networked := p_net != null and p_net.is_running()
-
-	if networked:
-		p_net.interpolate_frame(alpha)
-
-	# Your own player is drawn at the clock's render alpha, not the engine's fraction: the clock
-	# stretches its ticks while settling, so the engine's fraction stalls the eye then doubles it.
-	# By name both ways, so an older shell draws as before; null offline (one tick per frame).
-	if own != null and own.controller != null:
-		own.controller.set(&"render_clock", p_net.clock if networked else null)
-
-	if p_game == null:
-		return 0
-
-	var native := ScRoundFrame.native
-
-	if native == null:
-		return 0
-
-	return native.frame(
-		p_game.players.values(), p_game.sides, own, watched, networked, first_person, delta, 0.0, _figures
-	)
 
 
 ## The phone's controls over the HUD (gs-mobile), on a touch device only. Fire and alt are the click's two buttons (out, they step who is watched); E asks to board; the arrows step the weapon wheel; TAB holds the scoreboard.
@@ -240,7 +91,7 @@ func _build_touch() -> void:
 	if not GSPlatform.has_touch() or hud == null:
 		return
 	_touch = ScTouch.new()
-	var _built: Variant = _touch.build(self, _active_sampler(), game.mobile_rules, {
+	var _built: Variant = _touch.build(self, player.sampler if _offline and player != null else _sampler, game.mobile_rules, {
 		ScTouch.FIRE: func(down: bool) -> void: _touch_pointer(true, down),
 		ScTouch.ALT: func(down: bool) -> void: _touch_pointer(false, down),
 		ScTouch.USE: func(down: bool) -> void:
@@ -259,12 +110,6 @@ func _build_touch() -> void:
 			if down and chat != null and chat.window != null and not _covered():
 				chat.window.call(&"open"),
 	}, _touch_ignores, platform)
-
-
-## Every frame: the overlay follows the sampler in use and rests while a menu, the console, typing or the load gate has the screen.
-func _sync_touch() -> void:
-	if _touch != null:
-		_touch.sync(_active_sampler(), _covered() or platform.is_input_blocked(), not is_spectating() and not _covered())
 
 
 func _action_event(action: StringName) -> InputEventAction:
@@ -293,12 +138,6 @@ func _touch_pointer(primary: bool, down: bool) -> void:
 func _touch_step(step: int, down: bool) -> void:
 	if down:
 		GSSimPackInput.wheel(self, step, true)
-
-
-func _active_sampler() -> GSFpsSampler:
-	if _offline and player != null:
-		return player.sampler
-	return _sampler
 
 
 func _touch_ignores(position: Vector2) -> bool:

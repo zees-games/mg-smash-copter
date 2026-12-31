@@ -1,6 +1,6 @@
 extends Node
 
-const ScClient := preload("../game/sc_client.gd")
+const NetFrame := preload("../examples/net_frame.gd")
 const ScConfig := preload("../game/sc_config.gd")
 const ScGame := preload("../game/sc_game.gd")
 const ScNetBridge := preload("../game/net/sc_net_bridge.gd")
@@ -17,7 +17,7 @@ const ScPlayer := preload("../game/sc_player.gd")
 ## itself and prediction does not exist. This is the other shape: a server and a client in
 ## one process, joined by the same loopback `headless_net` uses. The server's world is in a
 ## SubViewport with its own physics space that is never drawn; the client's is on screen,
-## and every frame calls `ScClient.present_frame`, the function the real client's
+## and every frame calls `NetFrame.present`, the native frame the real client's
 ## `_process` calls, and puts the eye where `ScClient._process` puts it — the controller's
 ## `render_state` plus the eye height.
 ##
@@ -332,7 +332,7 @@ func _process(delta: float) -> void:
 		return
 
 	var mine: ScPlayer = _client_game.players.get(ScNetBridge.player_key(SESSION))
-	var _shown := ScClient.present_frame(_client_net, _client_game, mine, true, delta)
+	var _shown := NetFrame.present(_client_net, _client_game, mine, true, delta)
 
 	if mine == null:
 		return

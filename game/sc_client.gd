@@ -384,7 +384,8 @@ func _adopt(candidate: ScPlayer) -> void:  # hot-script: wiring once per adopted
 	if settings != null:
 		settings.bind_camera(self, &"base_fov")
 		# Offline the player samples for themselves, from their controller's own tunables.
-		_follow_look()
+		if _sim != null:
+			_sim.follow_look(self)
 
 	if hud != null:
 		hud.bind(game, player)

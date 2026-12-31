@@ -2,20 +2,16 @@ extends RefCounted
 
 ## The players' movement tick as one native loop: gs-player-controller's roster rows (its API 88), one row a player,
 ## each against the hulls where its own view drew them when the rules ask (mp_solidplayers_unlag).
-## The carry comes after everybody has moved ([method ScPlayer.after_tick]).
-## [method ready] is false on an older addon or without the native class: the game then ticks each player itself.
+## The carry comes after everybody has moved. The tick itself is `smash/walk.rs`; this holds the rows and seats them.
 
 const ScPlayer := preload("sc_player.gd")
-const ScHullView := preload("net/sc_hull_view.gd")
-const ScNative := preload("sc_native.gd")
 const ROSTER_ROWS := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_rows.gd"
 
 var _rows: RefCounted = null
 var _step: RefCounted = GSNativeHooks.make(&"GSSimRosterStep", "the players are ticked one by one")
-var _native := ScNative.new()
 var _seated: Array[ScPlayer] = []
 var _ids: Array[StringName] = []
-## Whether the players' own `simulated` handler is off, the carry being done here.
+## Whether the players' own carry signal is off, the roster doing it for everybody.
 var _taken := false
 
 
@@ -24,41 +20,7 @@ func _init() -> void:
 		_rows = (load(ROSTER_ROWS) as GDScript).new()
 
 
-## Whether [method tick] may run for [param players] now. A hull view of the game's own keeps its `around`, per player.
-# hot-script: a few questions a tick, no loop over players
-func ready(players: Dictionary, hull_view: RefCounted, rules: GSPlayerBodyRules) -> bool:  # perf-lint: allow untyped_array the game's own table
-	if _rows == null or _step == null or _native.sim == null or (hull_view != null and hull_view.get_script() != ScHullView):
-		release()
-		return false
-	if players.values() != _seated:  # perf-lint: allow alloc one array compare a tick finds a join or a leave
-		release()
-		_seat(players)
-	var shared: GSPlayerHullView = (hull_view as ScHullView).view if hull_view != null else null
-	_rows.set(&"view", shared)  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
-	_rows.set(&"rules", rules)  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
-	_rows.set(&"bodies", players)  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
-	var able: bool = _rows.call(&"ready")  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
-	if able != _taken:
-		_take(able)
-	return able
-
-
-## Hands the players' carry back to each controller's signal.
-# hot-script: one flag test a tick; acts only when the rows stop being used
-func release() -> void:
-	if _taken:
-		_take(false)
-
-
-# hot-script: runs when the rows start or stop being used, not per tick
-func _take(taken: bool) -> void:
-	_taken = taken
-	for player in _seated:
-		if is_instance_valid(player):
-			player.hear_ticks(not taken)
-
-
-# hot-script: runs once after a join or a leave, not per tick
+## Once after a join or a leave, asked by `smash/walk.rs`.
 func _seat(players: Dictionary) -> void:  # perf-lint: allow untyped_array the game's own table
 	_seated.clear()
 	_ids.clear()
@@ -71,12 +33,3 @@ func _seat(players: Dictionary) -> void:  # perf-lint: allow untyped_array the g
 		controllers.append(player.controller)
 		nodes.append(player)
 	_rows.call(&"set_rows", controllers, nodes, _ids)  # perf-lint: allow dynamic_call an addon script older pins lack; once per join
-
-
-## Ticks everybody: gs-sim gathers who moves, at what pace and with which view, walks them, and carries them with
-## whatever they stand on.
-# native-twin: GSSimRosterStep.run_crew
-func tick(tick_number: int, delta: float, hull_view: ScHullView) -> void:
-	var views: Variant = hull_view._behaviours if hull_view != null else null
-	var platforms: Object = null if _seated.is_empty() else _seated[0].platforms
-	_native.sim.carry_all(_seated, _step.run_crew(_rows, _seated, _ids, tick_number, delta, views), platforms)

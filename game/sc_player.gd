@@ -175,9 +175,8 @@ static func weapon_catalogue() -> GSWeaponCatalogue:
 	return _weapon_catalogue
 
 
-## Every pack weapon's slot, by id. Built once per process; a slot does not depend on the
-## damage table a game passes the pack.
-static var _slots: Dictionary = {}
+## `GSSimCopter.carry_signal` bound to this player: the carry after a tick the rows did not run.
+var _carry: Callable = Callable()
 
 var tick_rate: int = 64:
 	set(value):
@@ -207,7 +206,10 @@ func _ready() -> void:
 	controller.admin_abilities = true
 	add_child(controller)
 
-	controller.simulated.connect(_on_simulated)
+	# Bound once: gs-sim carries whoever moved, and takes the connection off while its roster walks everybody.
+	if _native.sim != null:
+		_carry = _native.sim.carry_signal.bind(self)
+		var _heard := controller.simulated.connect(_carry)
 
 	if samples_input:
 		sampler = ScTouch.make_sampler(controller.tunables)
@@ -299,40 +301,12 @@ static func register_actions(sampler: GSFpsSampler = null) -> void:
 var command_stamp: Callable = Callable()
 
 
-func simulate(tick: int, delta: float) -> void:
-	if before_tick(delta):
-		step_controller(tick, delta, true)
-
-
 ## The keys of this tick, before the move. False when the motor is not to run.
 # hot-script: keys and the freeze are game state, gathered once a player a tick
-func before_tick(delta: float) -> bool:
-	return _native.sim.before_player(self, delta) if _native.sim != null else false
 
 
 ## The top speed's share this tick: the weapon's ADS pace while the rig says it is aimed, else 1.
 # hot-script: one question to the rig a player a tick
-func pace_scale() -> float:
-	var rig := _rig()
-	var scale := rig.ads_move_scale() if rig != null else 1.0
-	return 1.0 if scale >= 1.0 else clampf(scale, 0.05, 1.0)
-
-
-## Whether the carry comes from the controller's signal; off while [ScRows] does it for everybody.
-# hot-script: runs when the rows start or stop being used, not per tick
-func hear_ticks(on: bool) -> void:
-	if on == controller.simulated.is_connected(_on_simulated):
-		return
-	if on:
-		controller.simulated.connect(_on_simulated)
-	else:
-		controller.simulated.disconnect(_on_simulated)
-
-
-## The carry by hand, after a tick the rows ran.
-# hot-script: the existing carry, one a player a tick
-func after_tick() -> void:
-	_on_simulated(0, controller.state)
 
 
 ## The motor's tick at the weapon's ADS pace while the rig says it is aimed. The server, offline and a predicting client all come through here
@@ -341,15 +315,6 @@ func after_tick() -> void:
 func step_controller(tick: int, delta: float, served: bool = false) -> void:
 	if _native.sim != null:
 		_native.sim.move_player(self, tick, delta, served)
-
-
-## After the move, which is the only place the carry can go.
-func _on_simulated(_tick: int, state: GSFpsState) -> void:
-	if _native.sim != null and platforms != null:
-		_native.sim.carry_player(self)
-	else:
-		global_position = state.position
-		standing_on = -1
 
 
 ## The body this player was standing on last tick, and where it was, so that a machine that
@@ -499,7 +464,7 @@ func present_beacon(delta: float, at: Vector3, local_view: bool) -> bool:
 var _motion: Dictionary = {}  # perf-lint: allow untyped_array the native figure takes it untyped
 
 
-## Draws this player's body for one frame at [param at]; client side, from `ScClient.present_frame`. Returns whether it is shown.
+## Draws this player's body for one frame at [param at]; client side, outside the native frame. Returns whether it is shown.
 ##
 ## Hidden for the camera's owner in first person ([param own_view]; in third person it shows where they stand), a pilot (drawn AS the chopper; `ride.carry_rider_nodes` is off so a body would stay frozen on the pad) and somebody who is out. [param team_colour] is their side's, on the torso; see [ScFigure].
 func present_body(own_view: bool, at: Vector3, team_colour: Color, batch: GSHumanoidFigureBatch = null) -> bool:
@@ -521,41 +486,6 @@ func build_figure(team_colour: Color) -> void:
 
 	var tuned := controller != null and controller.tunables != null
 	figure.build(controller.tunables.stand_height if tuned else 1.8, atlas, team_colour)
-
-
-## Records a weapon the server dealt them. [param round_number] is the client's round.
-func note_dealt(weapon_id: StringName, round_number: int) -> void:
-	if round_number != dealt_round:
-		dealt.clear()
-		dealt_round = round_number
-
-	if not dealt.has(weapon_id):
-		dealt.append(weapon_id)
-
-
-## Which of [param ids] is in [param slot], or nothing. The first dealt wins a shared slot,
-## which is the one the server selects at the handover.
-static func held_by_slot(ids: Array[StringName], slot: int) -> StringName:
-	if slot <= 0 or ids.is_empty():
-		return &""
-
-	if _slots.is_empty():
-		for def in ZeeWeaponPack.weapons():
-			_slots[def.id] = def.slot
-
-	for id in ids:
-		if int(_slots.get(id, -1)) == slot:
-			return id
-
-	return &""
-
-
-## The rig this process simulates them with: the server's, an offline stand-in's, or the one a networked client builds for its own hands (`ScClient._arm_locally`, which does not set [member weapons]).
-func _rig() -> ZeeWeaponRig:
-	if weapons != null:
-		return weapons
-
-	return get_node_or_null(^"Weapons") as ZeeWeaponRig
 
 
 ## Which atlas this player wears: their avatar's skin, or the one their id hashes to.
@@ -586,12 +516,3 @@ func describe() -> Dictionary:
 		"avatar": avatar.digest() if avatar != null else "stock",
 		"figure": figure.describe() if figure != null else {},
 	}
-
-
-## The id of the weapon in this player's hand now, or &"".
-func held_id() -> StringName:  # hot-script: asked once per audible step
-	var rig := _rig()
-	if rig != null and rig.arsenal != null:
-		var def := rig.arsenal.current_def()
-		return def.id if def != null else &""
-	return held_by_slot(dealt, mirror_slot) if mirrored else &""

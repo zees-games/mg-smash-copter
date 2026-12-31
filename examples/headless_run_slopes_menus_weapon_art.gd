@@ -563,8 +563,8 @@ func _check_client_settings(client: Node) -> void:
 	)
 
 	# [b]The sensitivity survives a respawn.[/b] `ScPlayer.retune` hands the sampler a fresh
-	# tunables object each respawn; the settings must follow it (`_follow_look`). Armed: without
-	# `_follow_look` both fail.
+	# tunables object each respawn; the settings must follow it (`follow_look`). Armed: without
+	# `follow_look` both fail.
 	var me: ScPlayer = client.get("player")
 	if me != null:
 		me.retune(me.active)

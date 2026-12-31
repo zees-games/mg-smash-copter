@@ -122,8 +122,11 @@ var _sampler: GSFpsSampler = null
 var _free_cam: GSSpectatorFreeCam = null
 var _roam_look: Vector2 = Vector2.ZERO
 
-## The tunables the settings' look is bound to offline. See [method _follow_look].
+## The tunables the settings' look is bound to offline. Followed by `smash/input.rs`.
 var _look_tunables: GSFpsTunables = null
+
+## The spectator line the HUD shows now; `smash/camera.rs` writes the HUD only when it changes.
+var _watching_line := ""
 
 ## Which session this client is, once the server has said. -1 until then, so nothing matches
 ## before it does.
@@ -140,7 +143,7 @@ var _rig_height: float = 0.0
 var _firing: bool = false
 var _alt: bool = false
 var _reloading: bool = false
-## The aim button, held (`ScBindings.AIM`); what goes on the wire is `_aim_sent`.
+## The aim button, held (`ScBindings.AIM`); what goes on the wire is `GSSimCopter.aim_sent`.
 var _aiming: bool = false
 
 ## The field of view the menu sets (bound in `_adopt`); the lens zooms from it while aimed, never compounding.

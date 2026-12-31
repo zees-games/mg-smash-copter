@@ -249,51 +249,10 @@ func _on_view_rules_changed() -> void:
 			_place_camera(player.riding if player != null else false)
 
 
-## Keeps the settings' sensitivity and invert bound to the tunables the offline sampler reads now.
-##
-## A respawn builds fresh tunables at the default, so asked every tick (one identity comparison) because the player knows nothing of the settings; the old object is unbound so a session does not collect one per round.
-func _follow_look() -> void:
-	if settings == null or player == null or player.sampler == null:
-		return
-	var now := player.sampler.tunables
-	if now == _look_tunables or now == null:
-		return
-	if _look_tunables != null and settings.applier != null:
-		settings.applier.unbind(_look_tunables)
-	_look_tunables = now
-	settings.bind_look(now)
-
-
 ## Puts this game's three buttons and the slot onto a command.
 func _stamp(command: GSFpsCommand) -> void:
 	if _sim != null:
 		_sim.stamp_client(self, command)
-
-
-## Whether the sights may come up: on foot (never in a chopper), first person, the pointer ours, alive, not watching and not under the cover.
-func _aim_allowed() -> bool:
-	return _pointer_ours() and not third_person and not is_spectating() and not _covered() \
-		and player != null and player.is_alive() and not player.riding
-
-
-## What the command says about the sights: the view model's own state (a toggle in the rules reaches the server's spread and pace as it does the
-## picture), and nothing when the sights may not come up.
-func _aim_sent() -> bool:
-	var hands := view_model if view_model != null and is_instance_valid(view_model) else null
-	return _aim_allowed() and (hands.is_aim_held() if hands != null else _aiming)
-
-
-## The sights on the picture, once a frame: the view model's aim and the lens zoom from the base field of view.
-func _present_aim() -> void:
-	var hands := view_model if view_model != null and is_instance_valid(view_model) else null
-
-	if hands != null:
-		hands.aim_input(_aiming and _aim_allowed())
-
-	camera.fov = base_fov * (hands.aim_fov_scale() if hands != null and not is_spectating() else 1.0)
-
-	if hud != null:
-		hud.follow_hands(hands if hands != null and not is_spectating() else null)
 
 
 ## The drawn gun's commands: the two take turns, because a rig compares a command with the one before.
@@ -313,27 +272,3 @@ func _drive_view_model(command: GSFpsCommand) -> void:
 ## The drawn gun predicts, so a refused shot or a fresh refill leaves its counter wrong and nothing else corrects it.
 func correct_drawn() -> bool:
 	return _sim.correct_drawn(self) if _sim != null else false
-
-
-## The server's count for this player's gun: `{magazine, reserve, slot, busy}`, or empty.
-func _server_count() -> Dictionary:
-	if _offline:
-		var world: ZeeWeaponRig = player.weapons if player != null else null
-		if world == null or world == weapons or world.arsenal == null or world.arsenal.current() == null:
-			return {}
-		var def := world.current_def()
-		return {
-			"magazine": world.arsenal.current().magazine,
-			"reserve": world.arsenal.ammo().count(def.ammo_type) if def.ammo_type != &"" else 0,
-			"slot": world.arsenal.current_slot(),
-			"busy": world.arsenal.is_reloading() or world.arsenal.is_switching(),
-		}
-
-	var mine: Variant = bridge._behaviours.get(_watch_id) if bridge != null else null
-	if not (mine is ScPlayerNet):
-		return {}
-	var behaviour := mine as ScPlayerNet
-	return {
-		"magazine": behaviour.net_magazine, "reserve": behaviour.net_reserve, "slot": behaviour.net_slot,
-		"busy": behaviour.net_reloading or behaviour.net_switching,
-	}

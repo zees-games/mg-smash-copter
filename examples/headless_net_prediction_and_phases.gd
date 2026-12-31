@@ -165,7 +165,7 @@ func _predicted_correction(client_player: ScPlayer, server_player: ScPlayer) -> 
 
 ## A second person on their own peer, as this client draws them.
 ##
-## Every check goes through `ScClient.present_frame`, the real client's `_process` function, at FRAMES_PER_TICK frames a tick. Who somebody is (the seated face, then the new name and face from admission, a wardrobe change or a rename) is asserted on the drawn figure: the atlas it was BUILT with is what a player sees.
+## Every check goes through `NetFrame.present`, the real client's `_process` function, at FRAMES_PER_TICK frames a tick. Who somebody is (the seated face, then the new name and face from admission, a wardrobe change or a rename) is asserted on the drawn figure: the atlas it was BUILT with is what a player sees.
 func _test_who_somebody_is_crosses() -> void:
 	_section("who somebody is crosses, and is what is drawn")
 
@@ -197,7 +197,7 @@ func _test_who_somebody_is_crosses() -> void:
 		_finished()
 		return
 
-	var _shown := ScClient.present_frame(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
+	var _shown := NetFrame.present(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
 	# Your own player is drawn at the clock's render alpha (gs-player-controller's
 	# `render_clock`), so a clock slip does not stall or double the eye.
 	_check(
@@ -227,7 +227,7 @@ func _test_who_somebody_is_crosses() -> void:
 
 	var told := _server_bridge.refresh_player(FACE_SESSION, "Beatrix", changed)
 	await _steps(4)
-	_shown = ScClient.present_frame(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
+	_shown = NetFrame.present(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
 
 	_check(
 		told and other != null and other.display_name == "Beatrix"
@@ -247,7 +247,7 @@ func _test_who_somebody_is_crosses() -> void:
 	foreign.set_part(ScAvatars.SLOT_SKIN, ScAvatars.SKINS[later])
 	_server_bridge.refresh_player(FACE_SESSION, "", foreign)
 	await _steps(4)
-	_shown = ScClient.present_frame(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
+	_shown = NetFrame.present(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
 
 	_check(
 		other != null and other.display_name == "Beatrix" and other.figure != null
@@ -286,7 +286,7 @@ func _test_somebody_else_is_drawn() -> void:
 		_finished()
 		return
 
-	var shown := ScClient.present_frame(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
+	var shown := NetFrame.present(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
 	_check(
 		theirs.figure != null and theirs.figure.visible and theirs.figure.from_art,
 		"the client draws a body for them, from the Kenney art",
@@ -300,9 +300,9 @@ func _test_somebody_else_is_drawn() -> void:
 	_check(shown == _client_game.players.size() - 1, "so everybody but this client is drawn",
 		"%d of %d" % [shown, _client_game.players.size()])
 
-	var _tp := ScClient.present_frame(_client_net, _client_game, mine, false, 1.0 / 60.0, 0.0)
+	var _tp := NetFrame.present(_client_net, _client_game, mine, false, 1.0 / 60.0, 0.0)
 	var mine_in_tp := mine.figure != null and mine.figure.visible
-	var _fp := ScClient.present_frame(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
+	var _fp := NetFrame.present(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
 	_check(
 		mine_in_tp and not mine.figure.visible,
 		"in third person its own body is drawn, and back in first it is gone again"
@@ -353,7 +353,7 @@ func _else_runs_across_a_deck(theirs: ScPlayer, server_theirs: ScPlayer, mine: S
 						# frames in about a millisecond then waits 10-17 ms for physics, so a whole tick's easing landed on one frame and
 						# the check measured the box's pacing, not the smoothing (as headless_hitreg_ping does in FC).
 			_client_net._last_frame_usec = Time.get_ticks_usec() - int(1.0e6 / 60.0)
-			var _n := ScClient.present_frame(
+			var _n := NetFrame.present(
 				_client_net, _client_game, mine, true, 1.0 / 60.0,
 				float(f) / float(FRAMES_PER_TICK)
 			)
@@ -438,7 +438,7 @@ func _else_rides_then_teleports(key: StringName, theirs: ScPlayer, server_theirs
 	# frozen on the pad they climbed in from.
 	_server_game._set_riding(key, true)
 	await _steps(8)
-	var _seat := ScClient.present_frame(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
+	var _seat := NetFrame.present(_client_net, _client_game, mine, true, 1.0 / 60.0, 0.0)
 	_check(
 		theirs.riding and not theirs.figure.visible,
 		"a pilot is drawn as the chopper, not as a body left on the pad",
@@ -467,7 +467,7 @@ func _else_rides_then_teleports(key: StringName, theirs: ScPlayer, server_theirs
 		for f in range(FRAMES_PER_TICK):
 			# Same 1/60 s frame clock as _else_runs_across_a_deck, so easing does not follow the box's pacing.
 			_client_net._last_frame_usec = Time.get_ticks_usec() - int(1.0e6 / 60.0)
-			var _n := ScClient.present_frame(
+			var _n := NetFrame.present(
 				_client_net, _client_game, mine, true, 1.0 / 60.0,
 				float(f) / float(FRAMES_PER_TICK)
 			)
