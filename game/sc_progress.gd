@@ -400,11 +400,8 @@ func _feed_key(entity_id: Variant) -> StringName:
 	return _ensure(player_id, body)
 
 
-## A landed hit, filed by body zone (and wall or body crossed) through the gs-stats hook. A fight's shots
-## (`report_shot`) and hits are filed by gs-sim (GSSimArmedTurn) without this, unless a subclass writes either.
-func report_damage(damage: GSDamage) -> void:
-	if feed != null and stats != null:
-		var _filed := GSStatsDamage.report(feed, damage)
+# A fight's shots and landed hits are filed by gs-sim (GSSimArmedTurn). A subclass that writes `report_shot(shot)` or
+# `report_damage(damage)` is asked instead.
 
 
 ## A player kill for the head-to-head table; world deaths and suicides are refused by the feed.

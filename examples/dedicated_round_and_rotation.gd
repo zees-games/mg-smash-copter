@@ -208,7 +208,7 @@ func _check_hit_zone(player: ScPlayer) -> void:
 		var zoned := GSDamage.make(player.entity_id, 9999, 5.0, game.combat.damage_type(&"kinetic"))
 		zoned.hit_group = GSHitGroup.NECK
 		zoned.weapon_id = &"probe"
-		game.progress.report_damage(zoned)
+		var _filed := GSStatsDamage.report(game.progress.feed, zoned)
 		_check(game.progress.session_values(&"u717").get_cell(GSStatsHitzones.HITS, "zone:neck") >= 1.0,
 			"a hit with a hit_group is filed by body zone through the gs-stats hitzone hook")
 		_check(game.progress.stats.schema.validate().ok, "the stats schema, hitzones included, validates")
