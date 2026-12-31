@@ -324,7 +324,6 @@ addons/gs_net/gs_net_manager.gd
 addons/gs_net/gs_net_manager_receive.gd
 addons/gs_net/gs_net_manager_send.gd
 addons/gs_net/gs_net_manager_state.gd
-addons/gs_net/gs_net_manager_wire.gd
 addons/gs_net/interest/gs_net_interest_distance.gd
 addons/gs_net/interest/gs_net_interest.gd
 addons/gs_net/interest/gs_net_interest_grid.gd
@@ -345,7 +344,6 @@ addons/gs_net/replication/gs_net_sim_codec.gd
 addons/gs_net/replication/gs_net_spawner.gd
 addons/gs_net/replication/gs_net_var.gd
 addons/gs_net/snapshot/gs_net_interpolator.gd
-addons/gs_net/snapshot/gs_net_interp_track.gd
 addons/gs_net/snapshot/gs_net_snapshot_batch.gd
 addons/gs_net/stats/gs_net_stats.gd
 addons/gs_net/wire/gs_net_message.gd
@@ -395,7 +393,6 @@ addons/gs_player_char/nodes/gs_player_ragdolls.gd
 addons/gs_player_char/nodes/gs_player_ragdoll_state.gd
 addons/gs_player_char/nodes/gs_ragdoll_scan.gd
 addons/gs_player_controller/core/gs_player_body_rules.gd
-addons/gs_player_controller/core/gs_player_hull_rewind.gd
 addons/gs_player_controller/core/gs_player_hull_view.gd
 addons/gs_player_controller/core/gs_player_intent.gd
 addons/gs_player_controller/core/gs_player_view_rules.gd
@@ -658,7 +655,6 @@ addons/zee_weapons/view/zee_charge_fx.gd
 addons/zee_weapons/view/zee_glove_colour.gd
 addons/zee_weapons/view/zee_glove_mesh.gd
 addons/zee_weapons/view/zee_hand_reach.gd
-addons/zee_weapons/view/zee_hands_frame.gd
 addons/zee_weapons/view/zee_hip_hold.gd
 addons/zee_weapons/view/zee_own_sight.gd
 addons/zee_weapons/view/zee_reload_parts.gd
@@ -690,7 +686,6 @@ addons/zee_weapons/view/zee_weapon_pose_keys.gd
 addons/zee_weapons/view/zee_weapon_pose_tunables.gd
 addons/zee_weapons/view/zee_weapon_sound.gd
 addons/zee_weapons/view/zee_world_model.gd
-addons/zee_weapons/view/zee_world_wall_ray.gd
 game/net/sc_copter_net.gd
 game/net/sc_event.gd
 game/net/sc_events.gd
