@@ -5,7 +5,6 @@ const ScText := preload("sc_text.gd")
 ## The client's local player half: the camera and view model, and the hands armed offline or by the server. [ScClient] wires it to the world.
 
 
-static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
 
 
 func _on_armed(session_id: int, weapon_id: StringName) -> void:
@@ -134,7 +133,7 @@ func _build_camera() -> void:
 		# Other players and stand-ins: hidden when one is at the lens, faded in third person when between camera and you. Handed the figures rather than looked up by a query: a hull is off while mp_solidplayers is 0, exactly when a body walks through you.
 	_fade = GSCameraFade.new()
 	_fade.name = "Fade"
-	_fade.bodies_fn = _other_players
+	_fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
 	camera.add_child(_fade)
 
 	if not game.view_rules.changed.is_connected(_on_view_rules_changed):
@@ -228,11 +227,6 @@ func toggle_view() -> void:
 			ScText.t("hud.view.third", "third person") if third_person
 			else ScText.t("hud.view.first", "first person"), 1.2
 		)
-
-
-## Everybody but this player, for the camera fade.
-func _other_players() -> Array:
-	return _who.others(game.players, player) if game != null and _who != null else []
 
 
 ## The server changed `mp_forceview`: the view it allows now.
