@@ -42,6 +42,13 @@ func _hud_theme() -> Theme:
 
 
 var game: ScGame = null
+var _sim: RefCounted = GSNativeHooks.make(&"GSSimCopter", "the HUD is still")
+var _texts: Script = ScText
+var _icons: GSWeaponIconStyle = ScWeaponIcons.shared
+var _last_field := -1
+var _last_phase := -1
+var _last_specials := ""
+var _last_weapon: StringName = &""
 var player: ScPlayer = null
 
 ## Bottom right while armed: the weapon in hand and `magazine | reserve`. See [method _draw_ammo].
@@ -96,6 +103,8 @@ func follow_hands(hands: ZeeViewModel) -> void:
 
 
 func _build() -> void:
+	if _sim != null:
+		_sim.attach_hud(self)
 	_build_screen()
 
 	# First, so every widget added below draws over it. Full rect on `_root`, which is full rect on a CanvasLayer, so the whole viewport with no safe-area inset leaving a frame of the world showing round the edge. See [member blind_overlay].
@@ -259,41 +268,6 @@ func _build_tilt() -> void:
 	_root.add_child(_tilt_fill)
 
 
-func _process(delta: float) -> void:
-	present_blind(delta)
-
-	if game == null or game.config == null or _root == null:
-		return
-
-	var left := game.seconds_left()
-	# No clock between rounds: a plate reading 0:00 over "between rounds" said the same
-	# thing twice. Red for the last ten seconds of a phase.
-	var running := game.phase != ScGame.Phase.IDLE and game.sides_are_playable()
-	strip.show_clock(
-		GSScoreStrip.clock_text(left) if running else "", left <= LOW_CLOCK_SEC, _phase_line()
-	)
-	_special.text = game.special_line()
-
-	if player != null and player.health != null:
-		# Red at a quarter (GSVitals.low_fraction), which in the showdown is one burst from
-		# gone and in the survival phase is one crate.
-		vitals.show_vitals(player.health.health, player.health.max_health)
-
-	_draw_ammo()
-
-	var up := game.standing_platforms()
-	var left_alive := game.alive_count()
-	var sides := game.teams_alive()
-	if changed(FIELD_LINE, (up * 1000 + left_alive) * 1000 + sides):
-		_field.text = ScText.t("hud.field", "{up} up   {left} left   {sides} sides", {
-			"up": up, "left": left_alive, "sides": sides,
-		})
-
-	_draw_tilt()
-
-	tick_shout(delta)
-
-
 ## Whether the player this HUD follows is blinded.
 func is_blind() -> bool:
 	return player != null and is_instance_valid(player) and player.blinded
@@ -319,29 +293,8 @@ func _phase_line() -> String:
 ## The tilt bar, from the platform the player is actually on.
 ## Hidden when they are not on one, because a bar reading zero while somebody is falling says the floor is level rather than that there is no floor.
 func _draw_tilt() -> void:
-	if _tilt_fill == null or _tilt_back == null:
-		return
-
-	var deck = game.platforms.deck_at(player.standing_on) if player != null and game.platforms != null else null
-
-	# Hidden under a blind as well — see [member blind_overlay].
-	if deck == null or is_blind():
-		_tilt_back.visible = false
-		_tilt_fill.visible = false
-		return
-
-	_tilt_back.visible = true
-	_tilt_fill.visible = true
-
-	var fraction := clampf(deck.tilt() / maxf(game.config.platform_collapse_lean, 0.001), 0.0, 1.0)
-	_tilt_fill.offset_right = -150.0 + 300.0 * fraction
-
-	var sliding := deck.tilt() >= SLIDE_LEAN
-
-	_tilt_fill.color = (
-		Color(0.92, 0.28, 0.26, 0.95) if sliding
-		else Color(0.45, 0.82, 0.48, 0.9).lerp(Color(0.95, 0.76, 0.28, 0.92), fraction)
-	)
+	if _sim != null:
+		_sim.draw_tilt(self)
 
 
 ## A hit the server confirmed for this player's shot: the marker, larger and red on a kill.

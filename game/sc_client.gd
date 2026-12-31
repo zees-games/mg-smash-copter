@@ -13,6 +13,8 @@ var _sim_host: ScSimHost = null
 
 
 func _ready() -> void:
+	if _sim != null:
+		_sim.attach_client(self)
 	var host := ScSimHost.new()
 	if await host.run_client(self, host.server_args(GSGameSimHost.wanted_bots(offline_bots), config_file)):
 		return
@@ -614,14 +616,6 @@ func _notification(what: int) -> void:
 		_release_held()
 
 
-## The sampled command, on a connected client, once per tick the clock says has passed.
-##
-## Offline this does nothing and the world ticks itself. Connected, the local player is simulated by the PREDICTOR from the command that was sent, and a second sample would predict something the server was not told.
-func _physics_process(delta: float) -> void:
-	if _sim != null:
-		_sim.physics_client(self, delta)
-
-
 ## A hit the server confirmed for this player's shot: the marker, and zee's red burst on the body
 ## at the server's point (`ZeeShotFx.play_body_hit`, by `has_method` for an older shell's zee;
 ## it skips a burst its own presentation ray already drew).
@@ -635,11 +629,6 @@ func _on_hit(point: Vector3, killed: bool, headshot: bool) -> void:
 		return
 	var from: Vector3 = camera.global_position if camera != null else point + Vector3.UP
 	fx.call(&"play_body_hit", point, point - from)
-
-
-func _process(delta: float) -> void:
-	if _sim != null:
-		_sim.frame_client(self, delta)
 
 
 ## Whether the camera is this player's own eye (first person, not watching anybody).

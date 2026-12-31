@@ -2,6 +2,8 @@ extends "sc_game_flow.gd"
 
 
 func _ready() -> void:
+	if native_loops.sim != null:
+		native_loops.sim.attach_world(self)
 	if config == null:
 		config = ScConfig.new()
 
@@ -376,11 +378,6 @@ func _build_progress() -> void:
 	progress.earned.connect(func(id: StringName, title: String, points: int) -> void:
 		achievement_earned.emit(id, title, points)
 	)
-
-
-func _physics_process(delta: float) -> void:
-	if native_loops.sim != null:
-		native_loops.sim.physics(self, delta)
 
 
 ## One simulated tick, counted by this world.

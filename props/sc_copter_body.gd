@@ -44,6 +44,8 @@ func _ready() -> void:
 	_build_hull()
 	_build_rotors()
 	_build_seats()
+	if _native.sim != null:
+		_native.sim.attach_rotor(self)
 
 
 func _build_collision() -> void:
@@ -127,16 +129,3 @@ func _build_seats() -> void:
 	bay.name = "DropBay"
 	bay.position = Vector3(0.0, -2.2, 0.0)
 	add_child(bay)
-
-
-## Turns the rotors. Presentation only, on render frames, and it writes nothing.
-##
-## [b]A render frame and not a tick, which is the line every game in this family draws in
-## the same place.[/b] A rotor spun on the simulation tick turns in visible steps at 64 Hz
-## on a 144 Hz screen; one spun on the frame is smooth and is identical on a machine that
-## has switched it off. Nothing the simulation reads is touched here, so a player with the
-## effect disabled simulates the same round as everybody else.
-func _process(delta: float) -> void:
-	var sim := _native.sim
-	if sim != null:
-		_rotor_speed = sim.call(&"spin", self, _rotor, _tail_rotor, _rotor_speed, ROTOR_IDLE, ROTOR_FLYING, delta)  # perf-lint: allow dynamic_call one a chopper a frame
