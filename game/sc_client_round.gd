@@ -34,7 +34,7 @@ func _build_killcam() -> void:
 	killcam.colour_fn = func(p: ScPlayer) -> Color: return _team_colour(game.team_of(p.player_id))
 	killcam.seconds_fn = func() -> float: return _killcam_sec if _killcam_sec >= 0.0 else game.config.killcam_seconds
 	killcam.hide_while_playing = [hud, chat.window if chat != null else null]
-	killcam.camera_mode_fn = func() -> int: return _killcam_camera
+	killcam.camera_mode_fn = Callable(self, &"get").bind(&"_killcam_camera")
 	killcam.world_mask = _level_mask()
 	killcam.over.connect(func(_skipped: bool) -> void: _reveal_round())
 	add_child(killcam)

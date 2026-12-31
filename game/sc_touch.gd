@@ -71,14 +71,14 @@ func _route(id: StringName, down: bool) -> void:
 		(_handlers[id] as Callable).call(down)
 
 
-## Called every frame by the client: follows the sampler in use (the player's own offline, the client's online), and pauses under a menu, the console, typing or the load gate.
+## Called when the sampler in use changes (gs-sim writes the pause itself in between): follows the sampler in use (the player's own offline, the client's online), and pauses under a menu, the console, typing or the load gate.
 func sync(sampler: GSFpsSampler, busy: bool, live: bool) -> void:
 	if controls == null:
 		return
 	if sampler != null and sampler != controls.sampler:
 		controls.setup(sampler, layout())
 	controls.paused = busy
-	controls.live_fn = func() -> bool: return live
+	controls.live = live
 
 
 ## True when the overlay forwards [param event] itself, or [param event] is the mouse Godot emulates from a touch, which would turn the view a second time.
