@@ -646,12 +646,11 @@ func _killcam_icon(client: ScClient, game: ScGame, victim: ScPlayer) -> void:
 	kc.now_fn = func() -> float: return clock[0]
 	kc.players_fn = func() -> Array: return game.players.values()
 	kc.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key)
-	kc.shot_fn = func() -> Dictionary: return ScRoundFrame.native.call(&"shot", game.players.values(), false, null)
 	add_child(kc)
 	client.killcam = kc
 	for weapon: StringName in [&"pistol", &""]:
 		clock[0] = 1.0
-		kc.frame()
+		var _kept := kc.buffer.push_frame(clock[0], ScRoundFrame.native.call(&"shot", game.players.values(), false, null))
 		clock[0] = 2.0
 		client._note_death(victim.player_id, other.player_id, ScGame.DIED_SHOT, weapon)
 		var played := kc.round_ended()

@@ -23,9 +23,6 @@ var _client: Object = null
 ## `func(key: StringName) -> ScPlayer` or null.
 var player_for_fn: Callable = Callable()
 
-## Answers one frame of every player: gs-sim's round frame `shot`.
-var shot_fn: Callable = Callable()
-
 ## `func(p: ScPlayer) -> Color`: the colour of the player's side.
 var colour_fn: Callable = func(_p: Node) -> Color: return Color.WHITE
 
@@ -51,6 +48,7 @@ var world_mask: int = 1
 
 var _previous_camera: Camera3D = null
 var _framing: GSKillcamFraming = null
+var _stage: Object = GSKillcamHost.stage
 var _base_fov: float = 75.0
 var _touched: Dictionary = {}
 var _hidden: Dictionary = {}
@@ -63,7 +61,9 @@ func _ready() -> void:
 	killcam.icon_provider = _weapon_icon
 	add_child(killcam)
 	killcam.started.connect(_on_started)
-	killcam.frame_drawn.connect(_apply)
+	# gs-sim records each drawn frame (GSSimCopter's client frame) and puts each replayed one on screen.
+	if ScRoundFrame.native != null:
+		killcam.frame_drawn.connect(Callable(ScRoundFrame.native, &"smash_replay").bind(self))
 	killcam.finished.connect(_on_finished)
 	camera = Camera3D.new()
 	camera.name = "KillcamCamera"
@@ -72,16 +72,6 @@ func _ready() -> void:
 
 func is_playing() -> bool:
 	return killcam != null and killcam.is_active()
-
-
-## Records this frame, once a frame after every body is presented; while the replay runs it
-## re-applies the replayed frame instead, over what presentation just drew.
-func frame() -> void:
-	if is_playing():
-		if killcam.state == GSKillcam.State.WAITING:
-			_record()
-		return
-	_record()
 
 
 ## A moment worth replaying: [param subject] is whose eyes the replay is behind, [param what]
@@ -134,55 +124,22 @@ func _player(key: StringName) -> Node:
 	return p as Node if p is Node and is_instance_valid(p) else null
 
 
-func _record() -> void:
-	if shot_fn.is_valid():
-		var _kept := buffer.push_frame(now_fn.call(), shot_fn.call())
-
-
 func _on_started(_kill: Dictionary) -> void:
 	_previous_camera = get_viewport().get_camera_3d() if is_inside_tree() else null
 	if _previous_camera != null and _previous_camera != camera:
 		camera.fov = _previous_camera.fov
 		camera.cull_mask = _previous_camera.cull_mask
 	_base_fov = camera.fov
-	if _framing != null:
-		_framing.reset()
+	if _framing == null:
+		_framing = GSKillcamFraming.new(camera.get_world_3d() if is_inside_tree() else null, world_mask)
+	_framing.probe.collision_mask = world_mask
+	_framing.reset()
 	camera.make_current()
 	for n: Variant in hide_while_playing:
 		if n is Object and is_instance_valid(n) and (n as Object).get(&"visible") != null:
 			_hidden[n] = bool((n as Object).get(&"visible"))
 			(n as Object).set(&"visible", false)
 	GSLog.info(CHANNEL, "round killcam", killcam.describe())
-
-
-func _apply(s: Dictionary) -> void:
-	var native := ScRoundFrame.native
-
-	if native == null or not players_fn.is_valid():
-		return
-
-	var subject := String(killcam.kill()["data"].get("subject", ""))
-	var victim := String(killcam.kill()["data"].get("victim", ""))
-	var behind := int(camera_mode_fn.call()) == GSKillViewRules.Camera.BEHIND
-
-	if not camera.current:
-		camera.make_current()
-
-	var put: Array = native.replay(
-		players_fn.call(), s["a"], s["b"], s["alpha"], subject, victim, behind, _touched, colour_fn,
-		get_process_delta_time(), _figures
-	)
-
-	if not put[0]:
-		return
-
-	if _framing == null:
-		_framing = GSKillcamFraming.new(camera.get_world_3d() if is_inside_tree() else null, world_mask)
-
-	_framing.probe.collision_mask = world_mask
-	var v := _framing.place(int(camera_mode_fn.call()), put[1], _base_fov, put[2], get_process_delta_time())
-	camera.global_transform = v["transform"]
-	camera.fov = v["fov"]
 
 
 func _on_finished(skipped: bool) -> void:
