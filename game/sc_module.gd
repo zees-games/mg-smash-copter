@@ -207,7 +207,7 @@ func _wire_identity() -> void:
 ##
 ## Through the platform module's `player_for`, never the hub by a key made here: the hub keys by scoped profile key, so `u<session>` finds nobody and silently reads as "no avatar". Duck-typed, since a server without gs-platform is a configuration.
 func _avatar_for(session_id: int) -> GSAvatar:
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var platform: Object = server.modules.get_module("platform") \
 		if server != null and server.modules != null else null
 
@@ -225,7 +225,7 @@ func _avatar_for(session_id: int) -> GSAvatar:
 
 func _on_profile(event: GSEvent) -> void:
 	var session_id := event.get_int("userid")
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var link := bridge as ScNetBridge
 
 	if session == null or link == null:
@@ -699,7 +699,7 @@ func _wire_progress(world: ScGame) -> void:
 	# and a restart; see [ScProgress].
 	if world.progress != null:
 		world.progress.durable_key_fn = func(id: StringName) -> String:
-			var session := server.session_by_userid(ScNetBridge.session_of(id)) \
+			var session: GSClientSession = server.session_by_userid(ScNetBridge.session_of(id)) \
 				if server != null else null
 			return String(stats_feed.key_for(session)) if session != null and stats_feed != null else ""
 

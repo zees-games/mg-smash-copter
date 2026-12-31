@@ -8,7 +8,7 @@ const NAME := &"sc.event"
 const KIND_BITS := 5
 const MAX_BODY := 4096
 
-const _kind_limit := ScEvents.Kind.size()
+var _kind_limit: int = ScEvents.Kind.size()
 var kind: int = 0
 var body: PackedByteArray = PackedByteArray()
 

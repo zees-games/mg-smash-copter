@@ -49,7 +49,7 @@ func _bind_vote_hooks(world: ScGame) -> void:
 		elif server != null:
 			server.broadcast_message(line)
 	vote.is_admin_fn = func(voter: StringName) -> bool:
-		var session := server.session_by_userid(String(voter).to_int()) if server != null else null
+		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 		return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
 	vote.ballot_fn = func(state: Dictionary) -> void:
 		if server == null:
@@ -62,7 +62,7 @@ func _bind_vote_hooks(world: ScGame) -> void:
 				&"", "", float(state.get("seconds", -1.0)), LAYOUT_BALLOT_TOPIC, data
 			))
 	vote.people_fn = func(voter: StringName) -> Dictionary:
-		var session := server.session_by_userid(String(voter).to_int()) if server != null else null
+		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 
 		if session == null:
 			return {}

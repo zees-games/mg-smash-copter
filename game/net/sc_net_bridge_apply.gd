@@ -153,7 +153,7 @@ func _apply_platform(reader: GSNetReader) -> void:
 	identity.always_relevant = true
 	deck.body.add_child(identity)
 
-	var registered := net.registry.register(identity, net_id, net.clock.tick, net.config)
+	var registered: GSResult = net.registry.register(identity, net_id, net.clock.tick, net.config)
 
 	if not registered.ok:
 		GSLog.warn(CHANNEL, "could not mirror a platform", {"error": str(registered.error)})

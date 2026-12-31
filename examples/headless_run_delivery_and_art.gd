@@ -355,7 +355,7 @@ func _watch_anybody_allowed(game: ScGame, spectate: ScSpectate, a: ScPlayer, b: 
 		"with anybody allowed, the other camera is behind them"
 	)
 
-	var _moved := spectate.step(&"a", 1)
+	var _moved: GSResult = spectate.step(&"a", 1)
 	_check(spectate.watching(&"a") == &"b",
 		"and a viewer stepping through the list may land on another side, and stays there",
 		String(spectate.watching(&"a")))

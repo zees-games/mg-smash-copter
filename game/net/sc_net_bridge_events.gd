@@ -46,7 +46,7 @@ func _on_player_added(id: StringName) -> void:
 		return
 
 	var identity := _build_entity(player, peer_for_player(session_id))
-	var registered := net.registry.register(identity, 0, net.clock.tick, net.config)
+	var registered: GSResult = net.registry.register(identity, 0, net.clock.tick, net.config)
 
 	if not registered.ok:
 		GSLog.warn(CHANNEL, "could not replicate a player", {"error": str(registered.error)})

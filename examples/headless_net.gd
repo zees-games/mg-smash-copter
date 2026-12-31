@@ -317,7 +317,7 @@ func _test_two_builds_share_the_wire() -> void:
 	var strict := GSNetMessageRegistry.new()
 	strict.register(&"skew.vital", SkewVital)
 	strict.seal()
-	var refused := _server_net.receive(strict.schema_payload(), 99)
+	var refused: GSResult = _server_net.receive(strict.schema_payload(), 99)
 	_check(
 		not refused.ok and refused.code() == GSError.CODE_VERSION,
 		"a client that cannot play with this game's messages is refused as a version problem"

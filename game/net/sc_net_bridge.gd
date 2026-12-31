@@ -344,7 +344,7 @@ func _apply_join(reader: GSNetReader) -> void:
 		# By session, not a peer id on the wire (JOIN carries none): `is_owner` compares against THIS registry's local peer, so the wire is unchanged.
 		# HELLO precedes every JOIN in `_admit` on the same reliable channel; [method _apply_hello] still claims a player that got here first, because an order is the server's property.
 		var identity := _build_entity(player, _mirror_owner(session_id))
-		var registered := net.registry.register(
+		var registered: GSResult = net.registry.register(
 			identity, int(join["net_id"]), net.clock.tick, net.config
 		)
 
@@ -391,7 +391,7 @@ func _claim_local_player() -> void:
 	GSLog.debug(CHANNEL, "claimed the local player after HELLO", {
 		"session": local_player_id, "net_id": mine.identity.net_id,
 	})
-	var _changed := net.registry.change_owner(mine.identity.net_id, claimed)
+	var _changed: GSResult = net.registry.change_owner(mine.identity.net_id, claimed)
 
 
 func describe() -> Dictionary:

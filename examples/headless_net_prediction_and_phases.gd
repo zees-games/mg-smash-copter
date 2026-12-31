@@ -29,7 +29,7 @@ func _test_the_local_player_is_predicted() -> void:
 		]
 	)
 
-	var predicted := _client_net.registry.predicted()
+	var predicted: Array[GSNetIdentity] = _client_net.registry.predicted()
 	_check(
 		mine.is_predicted() and predicted.has(mine),
 		"and predicts: the registry's predicted set holds it",
