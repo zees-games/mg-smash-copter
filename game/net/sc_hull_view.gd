@@ -1,4 +1,4 @@
-extends RefCounted
+extends GSSimNetHullView
 
 ## Where every other player stood on a mover's screen, for `mp_solidplayers_unlag`: this game's wiring of gs-player-controller's [GSPlayerHullView] (the ring, the resolve rule and the client's fill live there; docs/collision.md "Sharing the view").
 ## A command names how far behind its tick the sender drew the others and the snapshot pair it drew between ([ScNetCommand.view_lag_q], `view_back`, `view_span`, kept per player as `ScPlayerNet.last_view_*`). The server answers from its per-tick ring of feet, the client from the interpolator's samples of the same two ticks, so the hull a bump meets is the same one on both.
@@ -17,7 +17,6 @@ var _net: GSNetManager = null
 ## The bridge's behaviours by session id, shared by reference.
 var _behaviours: Dictionary = {}
 var _wire_var: GSNetVar = null
-var _sim: RefCounted = GSNativeHooks.make(&"GSSimCopter", "the hull view stays in the present")
 
 
 func _init(game: Object, net: GSNetManager, behaviours: Dictionary) -> void:
@@ -33,40 +32,6 @@ func _init(game: Object, net: GSNetManager, behaviours: Dictionary) -> void:
 ## Runs [param work] for [param mover]'s step at [param tick] with the other hulls where the mover's last command said they were drawn.
 func around(mover: StringName, tick: int, work: Callable) -> Variant:
 	return view.around(_game.body_rules, mover, _game.players, tick, work)
-
-
-## Server, after the tick's moves: every player's feet on the wire's grid. Kept while players are solid, so turning `mp_solidplayers_unlag` on finds history already there.
-func record(tick: int) -> void:
-	if _sim != null:
-		_sim.record_hulls(self, tick)
-
-
-## Client, building a command for [param tick]: the lag and bracket as this client draws the others now, kept on [param mine] (its own behaviour) for the predicted step. Leaves none when the rules are off or the interpolator is not running yet.
-func fill(command: ScNetCommand, tick: int, mine: ScPlayerNet) -> void:
-	if _sim != null:
-		_sim.fill_view(self, command, tick, mine)
-
-
-## The behaviour of the player with this id, or null (a stand-in has none; neither has an id that is not one).
-func _behaviour(id: Variant) -> ScPlayerNet:
-	if typeof(id) != TYPE_STRING_NAME:
-		return null
-
-	return _behaviours.get(String(id).trim_prefix("u").to_int())
-
-
-func _snap(feet: Vector3) -> Vector3:
-	if _wire_var == null:
-		for id: StringName in _game.players:
-			var behaviour: ScPlayerNet = _behaviour(id)
-
-			if behaviour != null:
-				_wire_var = behaviour.find_var(&"net_position")
-
-				if _wire_var != null:
-					break
-
-	return _wire_var.wire_value(feet) if _wire_var != null else feet
 
 
 ## Hands gs-combat the two callables that make shot lag compensation real (the sibling of the hull rewind below).
