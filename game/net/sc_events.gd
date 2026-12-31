@@ -3,7 +3,8 @@ extends RefCounted
 const ScGame := preload("../sc_game.gd")
 
 ## The wire format for everything that is not a snapshot or an input.
-## Encoders and decoders in pairs; `headless_net` round-trips every one, because nothing else checks that they are inverses.
+## Only the messages about joining, sides and the field are written or read here. gs-sim writes and reads every other one
+## (props, seats, the clock, rounds, deaths, shots, chat); a field added to one of those is added there, on both ends.
 ## The map is a description, not a file: a platform field is an id and six numbers the client rebuilds identically in the same order, so a snapshot can move platform seven without saying what a platform is.
 
 enum Kind {
@@ -118,7 +119,6 @@ static func _w() -> GSNetWriter:
 	return GSNetWriter.new()
 
 
-
 static func write_hello(
 	player_id: int,
 	tick_rate: int,
@@ -157,7 +157,6 @@ static func read_hello(r: GSNetReader) -> Dictionary:
 		"handover_seconds": handover,
 		"ok": r.ok(),
 	}
-
 
 
 ## The whole of this round's geometry.
@@ -285,20 +284,6 @@ static func read_platform(r: GSNetReader) -> Dictionary:
 	return {"net_id": net_id, "index": index, "ok": r.ok()}
 
 
-static func write_collapse(index: int, why: StringName) -> PackedByteArray:
-	var w := _w()
-	w.write_uint(clampi(index, 0, (1 << PLATFORM_BITS) - 1), PLATFORM_BITS)
-	w.write_string(String(why), ID_BYTES)
-	return w.to_bytes()
-
-
-static func read_collapse(r: GSNetReader) -> Dictionary:
-	var index := r.read_uint(PLATFORM_BITS)
-	var why := r.read_string(ID_BYTES)
-	return {"index": index, "why": StringName(why), "ok": r.ok()}
-
-
-
 ## A join, or a change to who somebody is: their name, their side, their avatar.
 ## The avatar is the document (JSON, capped at [constant AVATAR_BYTES], empty for the stock person), not a skin index, so a slot added later needs no new wire.
 ## Appended, never inserted: a field before it would move the team for every reader of the old layout.
@@ -367,45 +352,6 @@ static func read_team(r: GSNetReader) -> Dictionary:
 	return {"player_id": player_id, "team": team, "ok": r.ok()}
 
 
-## [param death] is how the body falls (the server's pick), last and optional; [param weapon_id] what did it ("" for none).
-static func write_death(player_id: int, by: int, why: StringName, death: GSPlayerDeath = null, weapon_id: StringName = &"") -> PackedByteArray:
-	var w := _w()
-	w.write_varint(player_id)
-	w.write_varint(by)
-	w.write_string(String(why), ID_BYTES)
-	w.write_string(String(weapon_id), ID_BYTES)
-	if death != null:
-		death.write_to(w)
-	return w.to_bytes()
-
-
-static func read_death(r: GSNetReader) -> Dictionary:
-	var player_id := r.read_varint()
-	var by := r.read_varint()
-	var why := r.read_string(ID_BYTES)
-	var out := {"player_id": player_id, "by": by, "why": StringName(why), "weapon_id": StringName(r.read_string(ID_BYTES))}
-	# A byte or more left is the fall; less is the padding to the last byte.
-	if r.bits_remaining() >= 8:
-		out["death"] = GSPlayerDeath.read_from(r)
-	out["ok"] = r.ok()
-	return out
-
-
-## What a survivor was handed, so a watcher's HUD can name it.
-static func write_armed(player_id: int, weapon_id: StringName) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(player_id)
-	w.write_string(String(weapon_id), ID_BYTES)
-	return w.to_bytes()
-
-
-static func read_armed(r: GSNetReader) -> Dictionary:
-	var player_id := r.read_varint()
-	var weapon_id := r.read_string(ID_BYTES)
-	return {"player_id": player_id, "weapon_id": StringName(weapon_id), "ok": r.ok()}
-
-
-
 ## Something the world has put out: a prop, or a chopper.
 ## [param vehicle] says which catalogue [param kind_id] is in: a bit, not a second message kind, since the two are otherwise identical and would be two decoders to keep in step.
 static func write_prop(
@@ -417,49 +363,6 @@ static func write_prop(
 	w.write_vector3_range(at, -WORLD_EXTENT, WORLD_EXTENT, POS_BITS)
 	w.write_bool(vehicle)
 	return w.to_bytes()
-
-
-static func read_prop(r: GSNetReader) -> Dictionary:
-	var net_id := r.read_varint()
-	var kind_id := r.read_string(ID_BYTES)
-	var at := r.read_vector3_range(-WORLD_EXTENT, WORLD_EXTENT, POS_BITS)
-	var vehicle := r.read_bool()
-	return {
-		"net_id": net_id,
-		"kind_id": StringName(kind_id),
-		"position": at,
-		"vehicle": vehicle,
-		"ok": r.ok(),
-	}
-
-
-static func write_prop_gone(net_id: int, reason: StringName) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(net_id)
-	w.write_string(String(reason), ID_BYTES)
-	return w.to_bytes()
-
-
-static func read_prop_gone(r: GSNetReader) -> Dictionary:
-	var net_id := r.read_varint()
-	var reason := r.read_string(ID_BYTES)
-	return {"net_id": net_id, "reason": StringName(reason), "ok": r.ok()}
-
-
-static func write_seat(player_id: int, net_id: int, seated: bool) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(player_id)
-	w.write_varint(net_id)
-	w.write_bool(seated)
-	return w.to_bytes()
-
-
-static func read_seat(r: GSNetReader) -> Dictionary:
-	var player_id := r.read_varint()
-	var net_id := r.read_varint()
-	var seated := r.read_bool()
-	return {"player_id": player_id, "net_id": net_id, "seated": seated, "ok": r.ok()}
-
 
 
 ## The clock, and the three numbers a client cannot count for itself.
@@ -484,115 +387,9 @@ static func write_clock(
 	return w.to_bytes()
 
 
-static func read_clock(r: GSNetReader) -> Dictionary:
-	var round_number := r.read_varint()
-	var elapsed := r.read_float_range(0.0, CLOCK_MAX, CLOCK_BITS)
-	var phase := r.read_uint(2)
-	var standing := r.read_uint(PLATFORM_BITS)
-	var alive := r.read_uint(8)
-	var teams_alive := r.read_varint()
-	var playable := r.read_bool()
-	return {
-		"round": round_number,
-		"elapsed": elapsed,
-		"phase": phase,
-		"standing": standing,
-		"alive": alive,
-		"teams_alive": teams_alive,
-		"playable": playable,
-		"ok": r.ok(),
-	}
-
-
-static func write_round(number: int, began: bool, winner: int) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(number)
-	w.write_bool(began)
-	w.write_varint(maxi(winner, 0))
-	return w.to_bytes()
-
-
-static func read_round(r: GSNetReader) -> Dictionary:
-	var number := r.read_varint()
-	var began := r.read_bool()
-	var winner := r.read_varint()
-	return {"round": number, "began": began, "winner": winner, "ok": r.ok()}
-
-
 static func write_phase(phase: int) -> PackedByteArray:
 	var w := _w()
 	w.write_uint(clampi(phase, 0, 3), 2)
-	return w.to_bytes()
-
-
-static func read_phase(r: GSNetReader) -> Dictionary:
-	var phase := r.read_uint(2)
-	return {"phase": phase, "ok": r.ok()}
-
-
-## Something strange started or stopped, and what to shout about it.
-## The blurb travels rather than being looked up, so a client with an older catalogue prints what the server said; bounded like every other string so a server cannot put a paragraph on a screen.
-static func write_special(
-	special_id: StringName, starting: bool, blurb: String
-) -> PackedByteArray:
-	var w := _w()
-	w.write_string(String(special_id), ID_BYTES)
-	w.write_bool(starting)
-	w.write_string(blurb, TEXT_BYTES)
-	return w.to_bytes()
-
-
-static func read_special(r: GSNetReader) -> Dictionary:
-	var special_id := r.read_string(ID_BYTES)
-	var starting := r.read_bool()
-	var blurb := r.read_string(TEXT_BYTES)
-	return {
-		"special_id": StringName(special_id),
-		"starting": starting,
-		"blurb": blurb,
-		"ok": r.ok(),
-	}
-
-
-static func write_shatter(at: Vector3, material: int) -> PackedByteArray:
-	var w := _w()
-	w.write_vector3_range(at, -WORLD_EXTENT, WORLD_EXTENT, POS_BITS)
-	w.write_uint(clampi(material, 0, 7), 3)
-	return w.to_bytes()
-
-
-static func read_shatter(r: GSNetReader) -> Dictionary:
-	var at := r.read_vector3_range(-WORLD_EXTENT, WORLD_EXTENT, POS_BITS)
-	var material := r.read_uint(3)
-	return {"position": at, "material": material, "ok": r.ok()}
-
-
-static func write_blast(at: Vector3, radius: float) -> PackedByteArray:
-	var w := _w()
-	w.write_vector3_range(at, -WORLD_EXTENT, WORLD_EXTENT, POS_BITS)
-	w.write_float_range(radius, 0.0, 64.0, 12)
-	return w.to_bytes()
-
-
-static func read_blast(r: GSNetReader) -> Dictionary:
-	var at := r.read_vector3_range(-WORLD_EXTENT, WORLD_EXTENT, POS_BITS)
-	var radius := r.read_float_range(0.0, 64.0, 12)
-	return {"position": at, "radius": radius, "ok": r.ok()}
-
-
-
-## A view gs-spectate decided, for the one player it belongs to.
-## The death position travels, or a mirror puts every death camera at the world origin, inside the cannon. Bit-packed and keyed by session, where gs-spectate's is a string-keyed dictionary; a mirror already has the players.
-## Sessions rather than keys, as everywhere on this wire; zero is nobody.
-static func write_spectate(
-	viewer: int, mode: int, target: int, killer: int, death_at: Vector3
-) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(viewer)
-	w.write_uint(clampi(mode, 0, 7), 3)
-	w.write_varint(maxi(target, 0))
-	w.write_varint(maxi(killer, 0))
-	w.write_vector3_range(death_at, -WORLD_EXTENT, WORLD_EXTENT, POS_BITS)
 	return w.to_bytes()
 
 
@@ -619,32 +416,6 @@ static func write_ask_spectate(direction: int) -> PackedByteArray:
 	return w.to_bytes()
 
 
-static func read_ask_spectate(r: GSNetReader) -> Dictionary:
-	var raw := r.read_uint(2)
-	return {"direction": clampi(raw, 0, 2) - 1, "ok": r.ok()}
-
-
-
-## Where something landed, and what it did to the platform. [param outcome] is
-## [enum ScPlatforms.Impact].
-static func write_impact(at: Vector3, outcome: int, impulse: float) -> PackedByteArray:
-	var w := _w()
-	w.write_vector3_range(at, -WORLD_EXTENT, WORLD_EXTENT, POS_BITS)
-	w.write_uint(clampi(outcome, 0, 3), 2)
-	# Kilogram metres per second, to the nearest ten. What a client scales the noise by, and
-	# nothing a client decides anything from.
-	w.write_float_range(clampf(impulse, 0.0, 40000.0), 0.0, 40000.0, 12)
-	return w.to_bytes()
-
-
-static func read_impact(r: GSNetReader) -> Dictionary:
-	var at := r.read_vector3_range(-WORLD_EXTENT, WORLD_EXTENT, POS_BITS)
-	var outcome := r.read_uint(2)
-	var impulse := r.read_float_range(0.0, 40000.0, 12)
-	return {"position": at, "outcome": outcome, "impulse": impulse, "ok": r.ok()}
-
-
-
 static func write_board() -> PackedByteArray:
 	var w := _w()
 	w.write_bool(true)
@@ -655,12 +426,6 @@ static func write_ask_team(team: int) -> PackedByteArray:
 	var w := _w()
 	w.write_varint(maxi(team, 0))
 	return w.to_bytes()
-
-
-static func read_ask_team(r: GSNetReader) -> Dictionary:
-	var team := r.read_varint()
-	return {"team": team, "ok": r.ok()}
-
 
 
 ## A chat line's own field widths. Wider than the rules allow, so a rule can be raised
@@ -703,33 +468,6 @@ static func write_chat(wire: Dictionary) -> PackedByteArray:
 	return w.to_bytes()
 
 
-static func read_chat(r: GSNetReader) -> Dictionary:
-	var out := {
-		"n": r.read_varint(),
-		"t": r.read_uint(32),
-		"c": r.read_string(CHAT_CHANNEL_BYTES),
-	}
-
-	var kind := r.read_uint(CHAT_KIND_BITS)
-	out["k"] = (
-		GSChatMessage.KIND_NAMES[kind] if kind >= 0 and kind < GSChatMessage.KIND_NAMES.size()
-		else "say"
-	)
-
-	out["s"] = r.read_string(CHAT_KEY_BYTES)
-	out["d"] = r.read_string(NAME_BYTES)
-	out["w"] = r.read_string(CHAT_KEY_BYTES)
-	out["m"] = r.read_string(CHAT_BYTES)
-
-	var player_id := r.read_varint()
-
-	if player_id > 0:
-		out["x"] = {"p": player_id}
-
-	out["ok"] = r.ok()
-	return out
-
-
 ## What a client sends when somebody presses Enter: a channel and a line, and nothing else.
 ## No speaker, time or colour: what a line MEANS (who, gagged, rate, channel, audience) is decided on the server, and a client sending any of it could claim it.
 static func write_say(channel_id: StringName, text: String) -> PackedByteArray:
@@ -739,39 +477,7 @@ static func write_say(channel_id: StringName, text: String) -> PackedByteArray:
 	return w.to_bytes()
 
 
-static func read_say(r: GSNetReader) -> Dictionary:
-	var out := {
-		"channel": r.read_string(CHAT_CHANNEL_BYTES),
-		"text": r.read_string(CHAT_BYTES),
-	}
-	out["ok"] = r.ok()
-	return out
-
-
 static func write_notice(text: String) -> PackedByteArray:
 	var w := _w()
 	w.write_string(text, TEXT_BYTES)
 	return w.to_bytes()
-
-
-static func read_notice(r: GSNetReader) -> Dictionary:
-	var text := r.read_string(TEXT_BYTES)
-	return {"text": text, "ok": r.ok()}
-
-
-
-static func write_hit(point: Vector3, killed: bool, headshot: bool) -> PackedByteArray:
-	var w := _w()
-	w.write_float32(point.x)
-	w.write_float32(point.y)
-	w.write_float32(point.z)
-	w.write_bool(killed)
-	w.write_bool(headshot)
-	return w.to_bytes()
-
-
-static func read_hit(r: GSNetReader) -> Dictionary:
-	var point := Vector3(r.read_float32(), r.read_float32(), r.read_float32())
-	var killed := r.read_bool()
-	var headshot := r.read_bool()
-	return {"point": point if point.is_finite() else Vector3.ZERO, "killed": killed, "headshot": headshot, "ok": r.ok()}

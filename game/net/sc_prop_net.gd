@@ -32,8 +32,3 @@ func _setup_mirror(shape: StringName, stock: String) -> void:
 		mirror.call(&"bind", self, stock, shape)
 
 
-## Reads one body now, for its announcement; the bridge reads all of them every tick.
-# native-twin: GSSimBodyMirror.pull
-static func pull_now(behaviour: GSNetBehaviour) -> void:
-	if mirror != null:
-		mirror.pull(behaviour)

@@ -13,6 +13,10 @@ const ScToyNet := preload("sc_toy_net.gd")
 const ScPropNet := preload("sc_prop_net.gd")
 const ScRequest := preload("sc_request.gd")
 
+## gs-sim makes the entities for props and choppers, and says why when it cannot.
+const _identity_script := GSNetIdentity
+const _log_script := GSLog
+
 const ScContent := preload("../sc_content.gd")
 const ScGame := preload("../sc_game.gd")
 const ScPlatforms := preload("../sc_platforms.gd")
@@ -23,14 +27,9 @@ const CHANNEL := "sc.net"
 ## Bytes of acknowledgement in front of every input packet. [method GSNetManager.encode_ack].
 const ACK_BYTES := 4
 
-## Commands in every input packet: this tick's and the four before it, so a lost packet costs no
-## tick unless the next four are lost too. Over WebSocket nothing is lost; over ENet one command
-## a packet ran the server on the previous command for every drop.
-const INPUT_COPIES := 5
-
 ## How often the round clock and the numbers behind it go out, in ticks. Twice a second, not per
 ## tick: it changes when a platform goes or a second passes, and the client advances the clock
-## between messages (see [method _apply_clock]).
+## between messages (gs-sim reads it).
 const CLOCK_EVERY := 32
 
 ## The client has been told who it is. [param player_id] is the session id.

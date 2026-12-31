@@ -79,10 +79,7 @@ func _connect_server_signals() -> void:
 	game.player_removed.connect(_on_player_removed)
 	game.world_clearing.connect(_on_world_clearing)
 	game.world_rebuilt.connect(_on_world_rebuilt)
-	game.props.spawned.connect(_on_prop_spawned)
-	game.props.removed.connect(_on_prop_removed)
-	game.vehicles.spawned.connect(_on_vehicle_spawned)
-	game.vehicles.removed.connect(_on_vehicle_removed)
+	# Props, choppers and every per-shot event: gs-sim listens to those signals itself.
 	if _sim != null:
 		_sim.connect_world(self)
 
@@ -161,63 +158,10 @@ func remove_player(session_id: int) -> void:
 	roster_changed.emit(session_id)
 
 
-func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net == null or not net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server takes input.")
-
-	if not _player_of_peer.has(peer_id):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "That peer has no player.")
-
-	if payload.size() <= ACK_BYTES:
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet is too short.")
-
-	if _sim != null:
-		return _sim.receive_input(self, peer_id, payload)
-	return GSResult.fail(GSError.CODE_PARSE, "Input packet carries no command.")
-
-
-func _on_request(message: GSNetMessage) -> void:
-	var ask := message as ScRequest
-
-	if ask == null or net == null or not net.is_server:
-		return
-
-	# [b]From the message, which gs-net stamped from the TRANSPORT.[/b] A peer id inside a
-	# body is a claim; `sender_peer_id` is what the socket said, which is the only version
-	# of it a server may act on.
-	var peer_id := ask.sender_peer_id
-
-	match ask.kind:
-		ScEvents.Ask.READY:
-			_admit(peer_id)
-		ScEvents.Ask.SAY:
-			var said := ScEvents.read_say(ask.reader())
-
-			if bool(said["ok"]):
-				# Emitted rather than acted on: everything about what a line means is
-				# [GSChatRouter]'s, and the router is the module's.
-				say_requested.emit(
-					peer_id, StringName(str(said["channel"])), str(said["text"])
-				)
-		ScEvents.Ask.BOARD:
-			_board(peer_id)
-		ScEvents.Ask.TEAM:
-			var wanted := ScEvents.read_ask_team(ask.reader())
-
-			if bool(wanted["ok"]):
-				_switch_team(peer_id, int(wanted["team"]))
-		ScEvents.Ask.SPECTATE:
-			var step := ScEvents.read_ask_spectate(ask.reader())
-
-			if bool(step["ok"]):
-				_spectate_step(peer_id, int(step["direction"]))
-		ScEvents.Ask.ROAM:
-			_spectate_roam(peer_id)
-		ScEvents.Ask.FLASHLIGHT:
-			var session_id := player_for_peer(peer_id)
-
-			if session_id != 0:
-				var _switched := game.toggle_flashlight(player_key(session_id))
+## Registered with gs-net, which matches it by name: gs-sim answers every request, acting on the sender
+## the transport stamped and never on an id in the body.
+func _on_request(_message: GSNetMessage) -> void:
+	pass
 
 
 ## Everything in the world, to one peer, once its own copy exists.
@@ -287,6 +231,8 @@ func _admit(peer_id: int) -> void:
 	_tell(peer_id, ScEvents.Kind.CLOCK, _clock_body())
 
 
+## Who is here, which side they are on and what field is up. Everything a shot, a prop or the clock sends is
+## read by gs-sim before this is reached.
 func _on_event(message: GSNetMessage) -> void:
 	var event := message as ScEvent
 
@@ -315,81 +261,8 @@ func _on_event(message: GSNetMessage) -> void:
 			roster_changed.emit(session_id)
 		ScEvents.Kind.TEAM:
 			_apply_team(reader)
-		ScEvents.Kind.PROP:
-			_apply_prop(reader)
-		ScEvents.Kind.PROP_GONE:
-			_apply_prop_gone(reader)
-		ScEvents.Kind.SEAT:
-			_apply_seat(reader)
-		ScEvents.Kind.CLOCK:
-			_apply_clock(reader)
-		ScEvents.Kind.ROUND:
-			_apply_round(reader)
-		ScEvents.Kind.PHASE:
-			var moved := ScEvents.read_phase(reader)
-
-			if bool(moved["ok"]):
-				game.phase = int(moved["phase"])
-				phase_received.emit(int(moved["phase"]))
-		ScEvents.Kind.SPECIAL:
-			var strange := ScEvents.read_special(reader)
-
-			if bool(strange["ok"]):
-				special_received.emit(
-					strange["special_id"],
-					bool(strange["starting"]),
-					str(strange["blurb"])
-				)
-		ScEvents.Kind.DEATH:
-			_apply_death(reader)
-		ScEvents.Kind.ARMED:
-			_apply_armed(reader)
 		ScEvents.Kind.SPECTATE:
 			_apply_spectate(reader)
-		_:
-			_apply_effect(event.kind, reader)
-
-
-## Events that only tell a listener something happened (no state of the world changes).
-func _apply_effect(kind: int, reader: GSNetReader) -> void:
-	match kind:
-		ScEvents.Kind.COLLAPSE:
-			var fell := ScEvents.read_collapse(reader)
-
-			if bool(fell["ok"]):
-				collapse_received.emit(int(fell["index"]), fell["why"])
-		ScEvents.Kind.BLAST:
-			var went_off := ScEvents.read_blast(reader)
-
-			if bool(went_off["ok"]):
-				blast_received.emit(went_off["position"], float(went_off["radius"]))
-		ScEvents.Kind.SHATTER:
-			var broke := ScEvents.read_shatter(reader)
-
-			if bool(broke["ok"]):
-				shatter_received.emit(broke["position"], int(broke["material"]))
-		ScEvents.Kind.HIT:
-			var hit := ScEvents.read_hit(reader)
-
-			if bool(hit["ok"]):
-				hit_received.emit(hit["point"], bool(hit["killed"]), bool(hit["headshot"]))
-		ScEvents.Kind.CHAT:
-			var wire := ScEvents.read_chat(reader)
-
-			if bool(wire["ok"]):
-				chat_received.emit(wire)
-		ScEvents.Kind.NOTICE:
-			var text := ScEvents.read_notice(reader)
-
-			if bool(text["ok"]):
-				notice_received.emit(str(text["text"]))
-		ScEvents.Kind.IMPACT:
-			var landed := ScEvents.read_impact(reader)
-
-			if bool(landed["ok"]):
-				impact_received.emit(
-					landed["position"], int(landed["outcome"]), float(landed["impulse"])
-				)
 
 
 func _apply_team(reader: GSNetReader) -> void:
@@ -403,46 +276,6 @@ func _apply_team(reader: GSNetReader) -> void:
 			(game.players[id] as ScPlayer).team = int(side["team"])
 
 		roster_changed.emit(int(side["player_id"]))
-
-
-func _apply_round(reader: GSNetReader) -> void:
-	var round_info := ScEvents.read_round(reader)
-
-	if bool(round_info["ok"]):
-		game.round_number = int(round_info["round"])
-
-		if bool(round_info["began"]):
-			game.round_elapsed = 0.0
-
-		round_changed.emit(
-			int(round_info["round"]), bool(round_info["began"]), int(round_info["winner"])
-		)
-
-
-func _apply_death(reader: GSNetReader) -> void:
-	var death := ScEvents.read_death(reader)
-
-	if bool(death["ok"]):
-		# The fall goes on the player before anybody hears of the death, so the client that
-		# draws it reads the server's pick.
-		var fell: ScPlayer = game.players.get(player_key(int(death["player_id"])))
-		if fell != null and death.has("death"):
-			fell.death = death["death"]
-		death_received.emit(
-			int(death["player_id"]), int(death["by"]), death["why"], death["weapon_id"]
-		)
-
-
-func _apply_armed(reader: GSNetReader) -> void:
-	var armed := ScEvents.read_armed(reader)
-
-	if bool(armed["ok"]):
-		# Noted here, not by a listener, so every client draws a watched player's gun: see
-		# `ScPlayer.dealt`.
-		var dealt_to: ScPlayer = game.players.get(player_key(int(armed["player_id"])))
-		if dealt_to != null:
-			dealt_to.note_dealt(armed["weapon_id"], game.round_number)
-		armed_received.emit(int(armed["player_id"]), armed["weapon_id"])
 
 
 func _apply_spectate(reader: GSNetReader) -> void:
@@ -557,84 +390,6 @@ func _claim_local_player() -> void:
 		"session": local_player_id, "net_id": mine.identity.net_id,
 	})
 	var _changed := net.registry.change_owner(mine.identity.net_id, claimed)
-
-
-## A prop or a chopper the server has put out.
-func _apply_prop(reader: GSNetReader) -> void:
-	var info := ScEvents.read_prop(reader)
-
-	if not bool(info["ok"]):
-		return
-
-	var net_id := int(info["net_id"])
-
-	if _bodies.has(net_id):
-		return
-
-	var kind_id: StringName = info["kind_id"]
-	var scene_path := _scene_for(kind_id, bool(info["vehicle"]))
-
-	if scene_path == "":
-		# Not an error: a server may run a catalogue this build does not have, and the
-		# honest answer is to draw nothing rather than to guess.
-		GSLog.debug(CHANNEL, "something this build does not have", {"id": String(kind_id)})
-		return
-
-	var scene: PackedScene = load(scene_path)
-
-	if scene == null:
-		GSLog.warn(CHANNEL, "a scene would not load", {"path": scene_path})
-		return
-
-	var body := scene.instantiate() as Node3D
-
-	if body == null:
-		return
-
-	game.add_child(body)
-	body.global_position = info["position"]
-
-	# [b]Frozen before anything else touches it.[/b] A mirrored body must not be simulated
-	# locally as well: an unfrozen [RigidBody3D] fights every position written into it and
-	# the result is a crate jittering against gravity while the packets say it is falling.
-	var rigid := body as RigidBody3D
-
-	if rigid != null:
-		rigid.freeze = true
-
-		if bool(info["vehicle"]):
-			# What a player standing on it is carried by: see `ScPlayer._carry_on_body`.
-			rigid.set_meta(ScPlayer.META_CARRIER, true)
-
-			if game.physics != null:
-				var put := game.physics.apply_to(rigid, &"vehicle")
-
-				if not put.ok:
-					GSLog.warn(CHANNEL, "a mirrored chopper could not be put on its layer", {
-						"why": put.error.message,
-					})
-
-	var behaviour: ScPropNet = ScCopterNet.new() if bool(info["vehicle"]) else ScPropNet.new()
-	behaviour.name = "Net"
-	behaviour.prop = body
-	body.add_child(behaviour)
-
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = 0
-	identity.authority = GSNetIdentity.Authority.SERVER
-	identity.always_relevant = true
-	body.add_child(identity)
-
-	var registered := net.registry.register(identity, net_id, net.clock.tick, net.config)
-
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not mirror a body", {"error": str(registered.error)})
-		body.queue_free()
-		return
-
-	_bodies[net_id] = behaviour
-	prop_arrived.emit(body.global_position, bool(info["vehicle"]))
 
 
 func describe() -> Dictionary:

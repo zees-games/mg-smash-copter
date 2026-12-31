@@ -637,14 +637,10 @@ func _test_sides_agree() -> void:
 	_finished()
 
 
-## The killcam banner's weapon icon through the real hop: DEATH on the wire, the client's note, the round's
+## The killcam banner's weapon icon from the client's note, the round's
 ## end, the banner. An empty weapon id (a fall) shows the words only.
 func _killcam_icon(client: ScClient, game: ScGame, victim: ScPlayer) -> void:
 	var other: ScPlayer = game.players[&"other"]
-	var wire := ScEvents.read_death(GSNetReader.new(ScEvents.write_death(5, 0, ScGame.DIED_SHOT, null, &"pistol")))
-	_check(wire["weapon_id"] == &"pistol", "a DEATH carries the weapon id")
-	var unarmed := ScEvents.read_death(GSNetReader.new(ScEvents.write_death(5, 0, ScGame.DIED_FELL)))
-	_check(unarmed["weapon_id"] == &"", "and none reads as empty")
 	var clock := [0.0]
 	var kc := ScKillcam.new()
 	kc.now_fn = func() -> float: return clock[0]
@@ -713,11 +709,6 @@ func _test_falling_off() -> void:
 	# must survive.
 	_check(player.death != null and GSPlayerDeathReactions.stock().has(player.death.reaction),
 		"the server picked how the body falls", str(player.death.describe()) if player.death != null else "none")
-	var carried: Dictionary = ScEvents.read_death(GSNetReader.new(ScEvents.write_death(5, 0, ScGame.DIED_FELL, player.death)))
-	_check(bool(carried["ok"]) and carried.has("death") and (carried["death"] as GSPlayerDeath).reaction == player.death.reaction,
-		"DEATH carries it")
-	var bare := ScEvents.read_death(GSNetReader.new(ScEvents.write_death(5, 0, ScGame.DIED_FELL)))
-	_check(bool(bare["ok"]) and not bare.has("death"), "and a DEATH without it still reads")
 	var client := ScClient.new()
 	client.game = game
 	await _killcam_icon(client, game, player)

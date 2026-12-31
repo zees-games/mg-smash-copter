@@ -122,52 +122,6 @@ func _replicate_platform(index: int) -> void:
 	_broadcast(ScEvents.Kind.PLATFORM, ScEvents.write_platform(identity.net_id, index))
 
 
-## The half a prop, a chopper and a platform do identically.
-func _replicate_body(behaviour: GSNetBehaviour, body: Node3D) -> int:
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = 0
-	# SERVER, not SHARED: nothing about a rigid body is predicted here, so there is no owner
-	# to share with.
-	identity.authority = GSNetIdentity.Authority.SERVER
-	identity.always_relevant = true
-	body.add_child(identity)
-
-	var registered := net.registry.register(identity, 0, net.clock.tick, net.config)
-
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not replicate a body", {"error": str(registered.error)})
-		return 0
-
-	_bodies[identity.net_id] = behaviour
-	return identity.net_id
-
-
-func _forget_body(key: String, reason: StringName) -> void:
-	if net == null or not net.is_server or not _net_of.has(key):
-		return
-
-	var net_id := int(_net_of[key])
-	_net_of.erase(key)
-	_bodies.erase(net_id)
-
-	_unregister(net_id)
-	_broadcast(ScEvents.Kind.PROP_GONE, ScEvents.write_prop_gone(net_id, reason))
-
-
-func net_id_of_node(node: Node) -> int:
-	if node == null:
-		return 0
-
-	for net_id in _bodies:
-		var behaviour: ScPropNet = _bodies[net_id] as ScPropNet
-
-		if behaviour != null and behaviour.prop == node:
-			return int(net_id)
-
-	return 0
-
-
 func _clock_body() -> PackedByteArray:
 	return ScEvents.write_clock(
 		game.round_number,

@@ -78,9 +78,8 @@ func _on_world_clearing() -> void:
 	if net == null or not net.is_server:
 		return
 
-	for key: String in _net_of.keys():
-		if key.begins_with("d"):
-			_forget_body(key, ScPlatforms.WHY_ROUND)
+	if _sim != null:
+		_sim.forget_platforms(self, ScPlatforms.WHY_ROUND)
 
 
 func _on_world_rebuilt() -> void:
@@ -93,72 +92,6 @@ func _on_world_rebuilt() -> void:
 
 	for index in range(game.platforms.count()):
 		_replicate_platform(index)
-
-
-## Every prop the world puts out becomes a replicated entity, announced reliably AND replicated by snapshot: the
-## snapshot moves it, the event says what it IS. Content is named by PATH so a gs-cloud pack can deliver it (a
-## mounted pack's `class_name` globals are not registered in the host).
-func _on_prop_spawned(prop: GSPropInstance) -> void:
-	if net == null or not net.is_server or prop == null or prop.node == null:
-		return
-
-	var body := prop.node as Node3D
-
-	if body == null:
-		return
-
-	var behaviour := ScPropNet.new()
-	behaviour.name = "Net"
-	behaviour.prop = body
-	body.add_child(behaviour)
-
-	var net_id := _replicate_body(behaviour, body)
-
-	if net_id == 0:
-		return
-
-	_net_of["p%d" % prop.instance_id] = net_id
-	ScPropNet.pull_now(behaviour)
-
-	_broadcast(ScEvents.Kind.PROP, ScEvents.write_prop(
-		net_id, prop.def.id, body.global_position, false
-	))
-
-
-func _on_prop_removed(prop: GSPropInstance, reason: StringName) -> void:
-	_forget_body("p%d" % prop.instance_id, reason)
-
-
-func _on_vehicle_spawned(vehicle: GSVehicleInstance) -> void:
-	if net == null or not net.is_server or vehicle == null:
-		return
-
-	var body := vehicle.body()
-
-	if body == null:
-		return
-
-	var behaviour := ScCopterNet.new()
-	behaviour.name = "Net"
-	behaviour.prop = body
-	behaviour.vehicle = vehicle
-	body.add_child(behaviour)
-
-	var net_id := _replicate_body(behaviour, body)
-
-	if net_id == 0:
-		return
-
-	_net_of["v%d" % vehicle.instance_id] = net_id
-	ScPropNet.pull_now(behaviour)
-
-	_broadcast(ScEvents.Kind.PROP, ScEvents.write_prop(
-		net_id, vehicle.def.id, body.global_position, true
-	))
-
-
-func _on_vehicle_removed(vehicle: GSVehicleInstance, reason: StringName) -> void:
-	_forget_body("v%d" % vehicle.instance_id, reason)
 
 
 ## Says what a survivor was handed. Called by the game through the module.
@@ -187,36 +120,6 @@ func notice(peer_id: int, text: String) -> void:
 ## One routed line to one peer. What [GSGameServices] sends through, via the link.
 func send_chat(peer_id: int, wire: Dictionary) -> void:
 	_tell(peer_id, ScEvents.Kind.CHAT, ScEvents.write_chat(wire))
-
-
-## A voice frame, in whichever direction. Not a [ScEvent]: voice is fifty packets a second and every event is
-## reliable, which would queue retransmits ahead of a collapsing platform. Nor [GSNetManager]: the packet has its
-## own header, sequence and validation in [GSVoicePacket].
-func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if payload.is_empty():
-		return GSResult.fail(GSError.CODE_INVALID, "An empty voice frame.")
-
-	if net != null and net.is_server:
-		if peer_id <= 0 or player_for_peer(peer_id) == 0:
-			# A peer with nobody in the world. Refused rather than relayed: the router
-			# stamps the speaker from this id, so relaying one that belongs to nobody puts
-			# a voice in the game with no name on it.
-			return GSResult.fail(
-				GSError.CODE_FORBIDDEN, "That peer has nobody in the world."
-			)
-
-		# One path or the other, never both: [GSGameModule] assigns `voice_relay_fn` to the services layer's
-		# `relay_voice`, and a game that ALSO connected `voice_requested` to the same router would relay every frame
-		# twice (a doubled rate limit, a sequence number the jitter buffer sees go backwards).
-		if voice_relay_fn.is_valid():
-			voice_relay_fn.call(peer_id, payload)
-		else:
-			voice_requested.emit(peer_id, payload)
-
-		return GSResult.success(null)
-
-	voice_arrived.emit(payload)
-	return GSResult.success(null)
 
 
 ## Somebody who is out asked to look at somebody else. The server's list, the server's rule. [b]A refusal goes

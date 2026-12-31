@@ -10,15 +10,6 @@ func client_tick(tick: int, command: GSFpsCommand, slot: int = 0, aim: bool = fa
 		_sim.client_tick(self, tick, command, slot, aim)
 
 
-## [param packet] and the commands before it from the local replay history, oldest first,
-## for one input packet. See [constant INPUT_COPIES].
-func _input_copies(packet: GSNetInput) -> Array:
-	var batch: Array = Array(net.local_inputs().recent(INPUT_COPIES, packet.tick - 1))
-	batch = batch.slice(maxi(0, batch.size() - (INPUT_COPIES - 1)))
-	batch.append(packet)
-	return batch
-
-
 ## Puts the whole client (world, every controller and the ENGINE) on the server's rate. The engine matters: at 60
 ## against 128 the clock ran correct ticks in bursts of two and three and the camera's apparent speed swung 47%,
 ## eight times a second. A server never calls this: its rate is `sv_tickrate`.
@@ -169,73 +160,3 @@ func _apply_platform(reader: GSNetReader) -> void:
 		return
 
 	_bodies[net_id] = behaviour
-
-
-## Where a client finds the scene for something the server named, in both catalogues: the event carries a catalogue
-## id and each build turns it into its own path, which is the point of not sending a script name.
-func _scene_for(kind_id: StringName, vehicle: bool) -> String:
-	if vehicle:
-		var def := game.vehicles.catalogue.get_vehicle(kind_id) if game.vehicles != null else null
-		return def.scene_path if def != null else ""
-
-	var prop := game.props.catalogue.get_prop(kind_id) if game.props != null else null
-	return prop.scene_path if prop != null else ""
-
-
-func _apply_prop_gone(reader: GSNetReader) -> void:
-	var info := ScEvents.read_prop_gone(reader)
-
-	if not bool(info["ok"]):
-		return
-
-	var net_id := int(info["net_id"])
-	# Checked for life before it is cast: a client being disconnected frees its scene with the bridge's entries
-	# still in `_bodies`, and an event already queued then names a freed body, and casting a freed object is a
-	# script error, not a null.
-	var entry: Variant = _bodies.get(net_id)
-	_bodies.erase(net_id)
-
-	if entry == null or not is_instance_valid(entry):
-		return
-
-	var behaviour := entry as ScPropNet
-	if behaviour == null:
-		return
-
-	if net != null:
-		net.registry.unregister(net_id)
-
-	if behaviour.prop != null and is_instance_valid(behaviour.prop):
-		behaviour.prop.queue_free()
-
-
-## A client's copy of "that player is flying". The client runs no ride (no vehicle spawner, seats or exit sweep: the
-## server owns them), so what arrives is the answer, and what the client does with it is stop predicting somebody no
-## longer walking.
-func _apply_seat(reader: GSNetReader) -> void:
-	var info := ScEvents.read_seat(reader)
-
-	if not bool(info["ok"]):
-		return
-
-	var behaviour: ScPlayerNet = _behaviours.get(int(info["player_id"]))
-
-	if behaviour == null or behaviour.player == null:
-		return
-
-	behaviour.player.set_riding(bool(info["seated"]))
-	seat_changed.emit(int(info["player_id"]), bool(info["seated"]))
-
-
-func _apply_clock(reader: GSNetReader) -> void:
-	var clock := ScEvents.read_clock(reader)
-
-	if not bool(clock["ok"]):
-		return
-
-	game.round_number = int(clock["round"])
-	game.round_elapsed = float(clock["elapsed"])
-	game.phase = int(clock["phase"])
-	game.remote_standing = int(clock["standing"])
-	game.remote_alive = int(clock["alive"])
-	game.remote_playable = bool(clock["playable"])

@@ -5,7 +5,7 @@ extends "headless_net_toys_and_workbench.gd"
 
 ## Every encoder against its own decoder, and nothing else.
 ##
-## Nothing else checks a pair are inverses (gs-moderation once wrote `"voice muted"` and read back a warning). Every pair in `ScEvents` is round-tripped here, so a new one needs a line.
+## Nothing else checks a pair are inverses (gs-moderation once wrote `"voice muted"` and read back a warning). Every pair in `ScEvents` is round-tripped here, so a new one needs a line. The kinds gs-sim writes and reads are checked by the joined client below.
 func _test_the_wire() -> void:
 	_section("every message survives the trip")
 
@@ -51,20 +51,10 @@ func _test_the_wire() -> void:
 		"a platform's net id and index decode"
 	)
 
-	var fell := ScEvents.read_collapse(_reader(
-		ScEvents.write_collapse(6, ScPlatforms.WHY_SHATTERED)
-	))
-	_check(
-		bool(fell["ok"]) and int(fell["index"]) == 6
-			and StringName(fell["why"]) == ScPlatforms.WHY_SHATTERED,
-		"and so does a collapse, with its reason"
-	)
+	_wire_joins()
+	_check_wire_limits()
 
-	_wire_join_and_deaths()
-	_wire_props_and_seats()
-	_wire_clock_and_phases()
-	_wire_blast_and_chat()
-	_wire_spectate_and_impact()
+	_finished()
 
 
 ## A command's aim bit, slot and buttons survive a batch, and the bit costs no byte.
@@ -103,8 +93,8 @@ func _wire_commands() -> void:
 ## A truncated message says so, and every kind fits its field.
 
 
-## Join, leave, side, death and armed messages.
-func _wire_join_and_deaths() -> void:
+## Join, leave and side messages, and the one-byte roam request.
+func _wire_joins() -> void:
 	var join := ScEvents.read_join(_reader(ScEvents.write_join(SESSION, 5, "Ada", 4)))
 	_check(
 		bool(join["ok"]) and int(join["player_id"]) == SESSION and str(join["name"]) == "Ada"
@@ -132,164 +122,10 @@ func _wire_join_and_deaths() -> void:
 	var team := ScEvents.read_team(_reader(ScEvents.write_team(SESSION, 6)))
 	_check(bool(team["ok"]) and int(team["team"]) == 6, "a side change carries six sides")
 
-	var death := ScEvents.read_death(_reader(
-		ScEvents.write_death(SESSION, 9, ScGame.DIED_CRUSHED)
-	))
-	_check(
-		bool(death["ok"]) and int(death["by"]) == 9
-			and StringName(death["why"]) == ScGame.DIED_CRUSHED,
-		"a death carries who and what"
-	)
-
-	var armed := ScEvents.read_armed(_reader(ScEvents.write_armed(SESSION, &"drum_shotgun")))
-	_check(
-		bool(armed["ok"]) and StringName(armed["weapon_id"]) == &"drum_shotgun",
-		"and a survivor's weapon is named"
-	)
-
-
-## Props, removals and seats.
-func _wire_props_and_seats() -> void:
-	var at := Vector3(-41.25, 46.5, 17.75)
-	var prop := ScEvents.read_prop(_reader(
-		ScEvents.write_prop(3, ScContent.MONOLITH, at, false)
-	))
-	_check(bool(prop["ok"]) and StringName(prop["kind_id"]) == ScContent.MONOLITH,
-		"a prop names its catalogue entry")
-	_check(
-		(prop["position"] as Vector3).distance_to(at) < 0.01,
-		"and arrives where it was put",
-		"%.4f m out" % (prop["position"] as Vector3).distance_to(at)
-	)
-	_check(not bool(prop["vehicle"]), "and says it is not a vehicle")
-
-	var copter := ScEvents.read_prop(_reader(
-		ScEvents.write_prop(4, ScContent.COPTER, at, true)
-	))
-	_check(bool(copter["ok"]) and bool(copter["vehicle"]), "and a chopper says it is one")
-
-	var gone := ScEvents.read_prop_gone(_reader(
-		ScEvents.write_prop_gone(3, GSPropSpawner.REASON_CLEANUP)
-	))
-	_check(bool(gone["ok"]) and int(gone["net_id"]) == 3, "a removal names what went")
-
-	var seat := ScEvents.read_seat(_reader(ScEvents.write_seat(SESSION, 12, true)))
-	_check(bool(seat["ok"]) and bool(seat["seated"]), "a seat change decodes")
-
-
-## Clock, round, phase and special.
-func _wire_clock_and_phases() -> void:
-	var clock := ScEvents.read_clock(_reader(
-		ScEvents.write_clock(3, 61.5, ScGame.Phase.SHOWDOWN, 9, 5, 2, true)
-	))
-	_check(bool(clock["ok"]) and int(clock["round"]) == 3, "the clock carries the round")
-	_check(absf(float(clock["elapsed"]) - 61.5) < 0.1, "how far into it we are")
-	_check(int(clock["phase"]) == ScGame.Phase.SHOWDOWN, "which half it is")
-	_check(
-		int(clock["standing"]) == 9 and int(clock["alive"]) == 5 and int(clock["teams_alive"]) == 2,
-		"and the three numbers a client cannot count for itself"
-	)
-
-	var round_info := ScEvents.read_round(_reader(ScEvents.write_round(7, false, 3)))
-	_check(
-		bool(round_info["ok"]) and int(round_info["round"]) == 7
-			and not bool(round_info["began"]) and int(round_info["winner"]) == 3,
-		"a round ending names its winner"
-	)
-
-	var phase := ScEvents.read_phase(_reader(ScEvents.write_phase(ScGame.Phase.HANDOVER)))
-	_check(bool(phase["ok"]) and int(phase["phase"]) == ScGame.Phase.HANDOVER,
-		"a phase change decodes")
-
-	var special := ScEvents.read_special(_reader(
-		ScEvents.write_special(&"feather", true, "LOW GRAVITY — mind the landing")
-	))
-	_check(bool(special["ok"]) and StringName(special["special_id"]) == &"feather",
-		"a special names itself")
-	_check(
-		str(special["blurb"]).begins_with("LOW GRAVITY"),
-		"and carries what to shout, so an older client can still say something"
-	)
-
-
-## Blast, say, notice, chat and a side request.
-func _wire_blast_and_chat() -> void:
-	var at := Vector3(-41.25, 46.5, 17.75)
-	var blast := ScEvents.read_blast(_reader(ScEvents.write_blast(at, 6.5)))
-	_check(
-		bool(blast["ok"]) and (blast["position"] as Vector3).distance_to(at) < 0.01
-			and absf(float(blast["radius"]) - 6.5) < 0.05,
-		"a blast decodes where and how far"
-	)
-
-	var said := ScEvents.read_say(_reader(ScEvents.write_say(&"team", "north bridge")))
-	_check(
-		bool(said["ok"]) and str(said["channel"]) == "team" and str(said["text"]) == "north bridge",
-		"what a client types decodes"
-	)
-
-	var notice := ScEvents.read_notice(_reader(ScEvents.write_notice("you are talking too fast")))
-	_check(bool(notice["ok"]) and str(notice["text"]).begins_with("you are"),
-		"and a notice to one person")
-
-	var wire := {
-		"n": 12, "t": 1700000000, "c": "near", "k": "say",
-		"s": "u42", "d": "Ada", "w": "", "m": "watch the gap", "x": {"p": SESSION},
-	}
-	var chat := ScEvents.read_chat(_reader(ScEvents.write_chat(wire)))
-	_check(bool(chat["ok"]) and str(chat["m"]) == "watch the gap", "a routed line decodes")
-	_check(str(chat["d"]) == "Ada" and str(chat["c"]) == "near", "with its speaker and channel")
-	_check(
-		typeof(chat.get("x")) == TYPE_DICTIONARY and int((chat["x"] as Dictionary)["p"]) == SESSION,
-		"and the one meta field this game carries"
-	)
-
-	var asked := ScEvents.read_ask_team(_reader(ScEvents.write_ask_team(5)))
-	_check(bool(asked["ok"]) and int(asked["team"]) == 5, "and a request for a side")
-
-
-## Spectator views and impacts.
-func _wire_spectate_and_impact() -> void:
-	var at := Vector3(-41.25, 46.5, 17.75)
-	# The death position is the field gs-spectate's own wire leaves out; see
-	# `ScEvents.write_spectate`. A mirror without it puts the death camera in the cannon.
-	var drop := Vector3(-12.25, 44.0, 30.5)
-	var view := ScEvents.read_spectate(_reader(ScEvents.write_spectate(
-		SESSION, GSSpectatorView.Mode.DEATH_CAM, OTHER_SESSION, 0, drop
-	)))
-	_check(
-		bool(view["ok"]) and int(view["viewer"]) == SESSION
-			and int(view["mode"]) == GSSpectatorView.Mode.DEATH_CAM
-			and int(view["target"]) == OTHER_SESSION and int(view["killer"]) == 0
-			and (view["death_at"] as Vector3).distance_to(drop) < 0.01,
-		"a spectator's view decodes, with where they went down"
-	)
-
-	var roaming := ScEvents.read_spectate(_reader(ScEvents.write_spectate(
-		SESSION, GSSpectatorView.Mode.ROAMING, 0, 0, drop
-	)))
-	_check(bool(roaming["ok"]) and int(roaming["mode"]) == GSSpectatorView.Mode.ROAMING
-		and int(roaming["target"]) == 0, "a roaming view decodes with no target")
 	var ask := _reader(ScEvents.write_ask_roam())
 	_check(ask.read_uint(8) == 0 and ask.ok(), "and the roam request is a one-byte ask")
 
-	var steps: Array[int] = []
-	for direction in [-1, 0, 1]:
-		var step := ScEvents.read_ask_spectate(_reader(ScEvents.write_ask_spectate(direction)))
-		steps.append(int(step["direction"]) if bool(step["ok"]) else 99)
-	_check(str(steps) == "[-1, 0, 1]", "and a request for the previous, the camera and the next",
-		str(steps))
 
-	var landed := ScEvents.read_impact(_reader(ScEvents.write_impact(at, 2, 3150.0)))
-	_check(
-		bool(landed["ok"]) and (landed["position"] as Vector3).distance_to(at) < 0.01
-			and int(landed["outcome"]) == 2 and absf(float(landed["impulse"]) - 3150.0) < 10.0,
-		"an impact decodes where, what it did and how hard"
-	)
-
-	_check_wire_limits()
-
-	_finished()
 func _check_wire_limits() -> void:
 		# A reader past its end returns plausible zeros: exhaustion was not sticky in gs-net, so a decoder skipping the `ok` check read a believable value after the overrun.
 	var truncated := ScEvents.read_hello(GSNetReader.new(PackedByteArray([1, 2])))
