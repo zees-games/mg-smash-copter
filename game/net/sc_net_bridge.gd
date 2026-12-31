@@ -160,7 +160,8 @@ func remove_player(session_id: int) -> void:
 
 ## Registered with gs-net, which matches it by name: gs-sim answers every request, acting on the sender
 ## the transport stamped and never on an id in the body.
-func _on_request(_message: GSNetMessage) -> void:
+@warning_ignore("native_method_override")
+func _on_request(_message: Object) -> void:
 	pass
 
 
@@ -233,7 +234,8 @@ func _admit(peer_id: int) -> void:
 
 ## Who is here, which side they are on and what field is up. Everything a shot, a prop or the clock sends is
 ## read by gs-sim before this is reached.
-func _on_event(message: GSNetMessage) -> void:
+@warning_ignore("native_method_override")
+func _on_event(message: Object) -> void:
 	var event := message as ScEvent
 
 	if event == null or game == null or net == null or net.is_server:

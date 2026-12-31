@@ -95,6 +95,7 @@ func _on_world_rebuilt() -> void:
 
 
 ## Says what a survivor was handed. Called by the game through the module.
+@warning_ignore("native_method_override")
 func announce_armed(player_id: StringName, weapon_id: StringName) -> void:
 	if _sim != null:
 		_sim.announce_armed(self, player_id, weapon_id)
@@ -113,11 +114,13 @@ func ensure_game_ticked(tick: int) -> void:
 ## Text for one player: a refusal, a rate limit, a command's reply. To the one person who asked, since "you are
 ## talking too fast" and "you are gagged" are nobody else's business and a broadcast refusal is a punishment
 ## announced to everybody.
+@warning_ignore("native_method_override")
 func notice(peer_id: int, text: String) -> void:
 	_tell(peer_id, ScEvents.Kind.NOTICE, ScEvents.write_notice(text))
 
 
 ## One routed line to one peer. What [GSGameServices] sends through, via the link.
+@warning_ignore("native_method_override")
 func send_chat(peer_id: int, wire: Dictionary) -> void:
 	_tell(peer_id, ScEvents.Kind.CHAT, ScEvents.write_chat(wire))
 
@@ -189,11 +192,13 @@ func _switch_team(peer_id: int, team: int) -> void:
 	notice(peer_id, "You are on the other side from the next round.")
 
 
+@warning_ignore("native_method_override")
 func ask_ready() -> void:
 	_ask(ScEvents.Ask.READY, PackedByteArray([0]))
 
 
 ## Says something. The server decides what it means and who hears it.
+@warning_ignore("native_method_override")
 func ask_say(channel_id: StringName, text: String) -> void:
 	if text.strip_edges() == "":
 		return
@@ -206,31 +211,37 @@ func ask_board() -> void:
 	_ask(ScEvents.Ask.BOARD, ScEvents.write_board())
 
 
+@warning_ignore("native_method_override")
 func ask_team(team: int) -> void:
 	_ask(ScEvents.Ask.TEAM, ScEvents.write_ask_team(team))
 
 
 ## Switch the flashlight. The server owns on/off and answers in the player's replicated state.
+@warning_ignore("native_method_override")
 func ask_flashlight() -> void:
 	_ask(ScEvents.Ask.FLASHLIGHT, PackedByteArray([0]))
 
 
 ## Out, and asking for the free camera, or to go back onto a player from it.
+@warning_ignore("native_method_override")
 func ask_roam() -> void:
 	_ask(ScEvents.Ask.ROAM, ScEvents.write_ask_roam())
 
 
 ## Out, and asking to watch somebody else: +1 next, -1 previous, 0 the other camera.
+@warning_ignore("native_method_override")
 func ask_spectate(direction: int) -> void:
 	_ask(ScEvents.Ask.SPECTATE, ScEvents.write_ask_spectate(direction))
 
 
 ## Sends one encoded voice packet to the server. Client side.
+@warning_ignore("native_method_override")
 func send_voice(payload: PackedByteArray) -> void:
 	if link != null and net != null and not net.is_server:
 		link.send_voice(1, payload)
 
 
+@warning_ignore("native_method_override")
 func _ask(kind: int, body: PackedByteArray) -> void:
 	if net == null or net.is_server:
 		return

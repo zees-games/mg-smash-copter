@@ -67,6 +67,7 @@ func _tune_rules(r: GSSpectatorRules) -> GSSpectatorRules:
 ## Somebody is out. Starts the death camera; the server's tick hands it over. [param at] is where
 ## they died; a fall is recorded at the kill height, so the camera is moved back up over the point
 ## they went down ([constant DROP_CAM_RISE]).
+@warning_ignore("native_method_override")
 func on_died(
 	player_id: StringName, by: StringName, fell: bool, at: Vector3, deck_height: float, tick: int
 ) -> void:
@@ -98,6 +99,7 @@ func _display_name(key: String) -> String:
 	return body.display_name if body != null else key
 
 
+@warning_ignore("native_method_override")
 func _participants() -> PackedStringArray:
 	var out := PackedStringArray()
 
@@ -107,10 +109,12 @@ func _participants() -> PackedStringArray:
 	return out
 
 
+@warning_ignore("native_method_override")
 func _team_of(key: String) -> int:
 	return int(sides.get(StringName(key), 0))
 
 
+@warning_ignore("native_method_override")
 func _is_alive(key: String) -> bool:
 	var body: ScPlayer = players.get(StringName(key))
 	return body != null and is_instance_valid(body) and body.is_alive()
@@ -118,6 +122,7 @@ func _is_alive(key: String) -> bool:
 
 ## Where somebody's eyes are, from where this process DRAWS them.
 ## The drawn position, not the node, on a world that simulates: a node moves once a tick, so a camera hung on it steps. A mirror's remote players are written once a frame by the interpolator, so there the node is already right, and a rider's controller is not simulated at all.
+@warning_ignore("native_method_override")
 func _pose_of(key: String) -> Transform3D:
 	var body: ScPlayer = players.get(StringName(key))
 

@@ -353,13 +353,16 @@ class SkewServerNews extends GSNetMessage:
 	const NAME := &"skew.server_news"
 	var headline: String = ""
 
+	@warning_ignore("native_method_override")
 	func _type_name() -> StringName:
 		return NAME
 
-	func _write(w: GSNetWriter) -> void:
+	@warning_ignore("native_method_override")
+	func _write(w: GSSimNetWriter) -> void:
 		w.write_string(headline, 64)
 
-	func _read(r: GSNetReader) -> void:
+	@warning_ignore("native_method_override")
+	func _read(r: GSSimNetReader) -> void:
 		headline = r.read_string(64)
 
 
@@ -368,25 +371,31 @@ class SkewClientNews extends GSNetMessage:
 	const NAME := &"skew.client_news"
 	var mood: int = 0
 
+	@warning_ignore("native_method_override")
 	func _type_name() -> StringName:
 		return NAME
 
-	func _write(w: GSNetWriter) -> void:
+	@warning_ignore("native_method_override")
+	func _write(w: GSSimNetWriter) -> void:
 		w.write_uint(mood, 8)
 
-	func _read(r: GSNetReader) -> void:
+	@warning_ignore("native_method_override")
+	func _read(r: GSSimNetReader) -> void:
 		mood = r.read_uint(8)
 
 
 ## A type a newer client REQUIRES, which this server has never heard of.
 class SkewVital extends GSNetMessage:
+	@warning_ignore("native_method_override")
 	func _type_name() -> StringName:
 		return &"skew.vital"
 
-	func _write(_w: GSNetWriter) -> void:
+	@warning_ignore("native_method_override")
+	func _write(_w: GSSimNetWriter) -> void:
 		pass
 
-	func _read(_r: GSNetReader) -> void:
+	@warning_ignore("native_method_override")
+	func _read(_r: GSSimNetReader) -> void:
 		pass
 
 

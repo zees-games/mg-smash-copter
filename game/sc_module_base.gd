@@ -55,6 +55,7 @@ static func _number(value: float) -> String:
 	return "%d" % int(round(value)) if is_equal_approx(value, round(value)) else "%.3f" % value
 
 
+@warning_ignore("native_method_override")
 func _on_say_requested(peer_id: int, channel_id: StringName, text: String) -> void:
 	var said: GSResult = services.call("say", peer_id, channel_id, text)
 

@@ -184,6 +184,7 @@ func refresh_player(session_id: int, display_name: String, avatar: GSAvatar) -> 
 ## To every peer that has said it is ready, and nobody else. An empty body is dropped rather than sent: it means an
 ## encoder was handed something already gone (a player released before the LEAVE was written), and a zero-length
 ## event decodes as a valid message about nothing.
+@warning_ignore("native_method_override")
 func _broadcast(kind: int, body: PackedByteArray) -> void:
 	if net == null or not net.is_server or body.is_empty():
 		return
@@ -195,6 +196,7 @@ func _broadcast(kind: int, body: PackedByteArray) -> void:
 ## One peer, and never zero. `net.send(msg, 0)` is a BROADCAST in gs-net, so a helper that passed a missing
 ## peer id straight through would send one player's private message to everybody. game-hungario shipped
 ## exactly that.
+@warning_ignore("native_method_override")
 func _tell(peer_id: int, kind: int, body: PackedByteArray) -> void:
 	if peer_id <= 0 or net == null or body.is_empty():
 		return
