@@ -37,15 +37,6 @@ static func spawn_scenes() -> PackedStringArray:
 ## What breakable props shatter into, by gs-fx material name; the wire carries the index. A barrel is absent: its end is the blast.
 const BREAK_MATERIALS: Array[String] = ["wood", "plastic"]
 
-
-## The gs-fx material a broken [param prop_id] shatters into, or "" for none.
-static func break_material(prop_id: StringName) -> String:
-	match prop_id:
-		CRATE:
-			return "wood"
-		CONE:
-			return "plastic"
-	return ""
 const MONOLITH := &"monolith"
 const COPTER := &"copter"
 
@@ -181,20 +172,6 @@ static func tier_of(def: GSPropDef) -> int:
 		return 0
 
 	return int(def.meta.get(META_TIER, 0))
-
-
-## Every prop id in a tier, in catalogue order.
-static func ids_in_tier(catalogue: GSPropCatalogue, tier: int) -> Array[StringName]:
-	var out: Array[StringName] = []
-
-	if catalogue == null:
-		return out
-
-	for def in catalogue.props:
-		if tier_of(def) == tier:
-			out.append(def.id)
-
-	return out
 
 
 ## The chopper, and nothing else.

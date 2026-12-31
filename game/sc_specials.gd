@@ -245,20 +245,3 @@ static func ids() -> PackedStringArray:
 		out.append(String(special.id))
 
 	return out
-
-
-## The schedule a mid-round special fires on.
-##
-## [b]A pure function of the tick, which is the whole reason gs-core has one.[/b] A
-## server and a replay of it, and two peers, all agree about when the gravity went off
-## without anybody sending a message about it — and a schedule that drew from a stream
-## per tick would give a different answer on a machine that had drawn a different number
-## of times beforehand.
-static func schedule(config: ScConfig, tick_rate: int) -> GSRandomSchedule:
-	var plan := GSRandomSchedule.new()
-	plan.mean_interval_ticks = int(maxf(config.special_mean_gap, 1.0) * float(tick_rate))
-	plan.min_gap_ticks = int(maxf(config.special_min_gap, 1.0) * float(tick_rate))
-	# A ramp, so the first one is never in the opening seconds: a round that goes strange
-	# before anybody has found their feet is a round nobody understands losing.
-	plan.ramp_ticks = int(12.0 * float(tick_rate))
-	return plan

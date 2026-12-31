@@ -400,16 +400,11 @@ func _feed_key(entity_id: Variant) -> StringName:
 	return _ensure(player_id, body)
 
 
-## A landed hit, filed by body zone (and wall or body crossed) through the gs-stats hook.
+## A landed hit, filed by body zone (and wall or body crossed) through the gs-stats hook. A fight's shots
+## (`report_shot`) and hits are filed by gs-sim (GSSimArmedTurn) without this, unless a subclass writes either.
 func report_damage(damage: GSDamage) -> void:
 	if feed != null and stats != null:
 		var _filed := GSStatsDamage.report(feed, damage)
-
-
-## Every wall a resolved shot crossed, for the site's Penetration cost panel (the shape is gs-stats').
-func report_shot(shot: GSShot) -> void:
-	if feed != null and stats != null:
-		var _walls := GSStatsDamage.report_shot(feed, shot)
 
 
 ## A player kill for the head-to-head table; world deaths and suicides are refused by the feed.
@@ -573,24 +568,6 @@ func on_platform_collapsed(index: int, why: StringName) -> void:
 
 		if body.is_alive() and not body.riding and body.standing_on == index:
 			record(id, PLATFORMS_TIPPED)
-
-
-## Something landed on a platform and only leaned it. Everybody on that platform it missed
-## has dodged it — and a landing that took the platform down dodged nobody.
-func on_platform_struck(index: int, at: Vector3, outcome: int) -> void:
-	if outcome != ScPlatforms.Impact.WOBBLE:
-		return
-
-	for id: StringName in players:
-		var body: ScPlayer = players[id]
-
-		if not body.is_alive() or body.riding or body.standing_on != index:
-			continue
-
-		var offset := body.controller.state.position + Vector3.UP * 0.9 - at
-
-		if offset.length() > hurt_radius:
-			record(id, PROPS_DODGED)
 
 
 func _on_unlocked(player: String, achievement: GSAchievement) -> void:

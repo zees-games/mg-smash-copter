@@ -163,20 +163,11 @@ func _pick_target() -> Vector3:
 	return _native.sim.pick_target(self) if _native.sim != null else Vector3.ZERO
 
 
-func _gravity(active: ScSpecials.Active) -> float:
-	return config.gravity * maxf(active.gravity_scale, 0.05)
-
-
 ## Takes away anything that has been in the world too long.
 ## Counted in simulated seconds advanced by the host, never a wall clock: a bad server second would clear the map early and the same round replayed would differ.
 func _age_props(delta: float) -> void:
 	if _native.sim != null:
 		_native.sim.age_props(self, delta)
-
-
-func _expire(instance_id: int) -> void:
-	_ages.erase(instance_id)
-	props.remove(instance_id, GSPropSpawner.REASON_CLEANUP)
 
 
 ## Forgets a prop that has gone for some other reason: broken, or the round ending.

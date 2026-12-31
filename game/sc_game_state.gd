@@ -50,10 +50,6 @@ enum Phase {
 	SHOWDOWN,
 }
 
-## Metres above the kill height at which a chopper counts as on the floor: a parked machine's
-## origin rests 0.9 m above it, so the kill height itself never fires; two metres adds a bounce margin.
-const COPTER_FLOOR_CLEARANCE := 2.0
-
 ## Metres above the kill height at which a person on foot has reached the floor.
 ## The floor's top IS the kill height and the motor rests a capsule a skin width above it, so
 ## `y <= kill_height` never fired for someone who really fell; half a metre is a step with a margin.

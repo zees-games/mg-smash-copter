@@ -16,19 +16,8 @@ func _advance_weapons() -> void:
 		native_loops.sim.advance_weapons(self)
 
 
-## What a shot does to the toys. A subclass may answer its own, here and in the hooks below: gs-sim calls one only when a
-## class overrides it, and does the work itself otherwise.
-# native-twin: GSSimArmedTurn.toys
-func _shoot_toys(shot: GSShot) -> void:
-	if _turn != null and physics != null:
-		_turn.toys(toys, shot, physics.layer_mask(&"world"))
-
-
-## The shooter's confirmed hits of one shot.
-# native-twin: GSSimArmedTurn.note
-func _note_hits(shooter: ScPlayer, shot: GSShot) -> void:
-	if _turn != null:
-		_turn.note(self, shooter, shot)
+## `_shoot_toys(shot)` and `_note_hits(shooter, shot)` are gs-sim's (GSSimArmedTurn): a subclass that writes one is
+## called instead of the step there.
 
 
 ## The field's toys from its decks: a beach ball a little off the middle of every platform (not a bridge), on

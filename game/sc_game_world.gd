@@ -172,27 +172,7 @@ func _watch_falls() -> void:
 		native_loops.sim.watch_falls(self)
 
 
-## A rider falls with the machine; skipping riders made the floor survivable. A rider's own position is where they
-## boarded, so measure the MACHINE: within [constant COPTER_FLOOR_CLEARANCE] of the floor has reached it (its origin
-## rests that far up on its skids). Out of the seat first, or [method _clear_world] exits somebody not there.
-func _watch_rider_fall(player: ScPlayer) -> void:
-	var aboard := vehicles.get_vehicle(ride.vehicle_id_of(player.player_id))
-	var body := aboard.body() if aboard != null else null
-
-	if body == null or body.global_position.y > config.kill_height + COPTER_FLOOR_CLEARANCE:
-		return
-
-	var at := body.global_position
-	var _out := ride.exit(aboard, player.player_id, true)
-
-	_kill_by_fall(player, at)
-
-
+## What the floor does to somebody: gs-sim's own, unless a subclass writes this hook.
 func _kill_by_fall(player: ScPlayer, at: Vector3) -> void:
-	var damage := GSDamage.make(0, player.entity_id, player.health.max_health * 4.0, null)
-	damage.point = at
-	damage.direction = Vector3.DOWN
-	damage.tick = _tick
-	damage.context = {"why": DIED_FELL}
-
-	var _applied := combat.apply_damage(damage)
+	if native_loops.sim != null:
+		native_loops.sim.kill_by_fall(self, player, at)

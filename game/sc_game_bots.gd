@@ -62,13 +62,6 @@ func _setup_bot_ground() -> void:
 	_bot_minds.ground(corners, ring)
 
 
-func _bind_bot_sight() -> void:
-	if _bot_sight == null or combat == null or combat.trace == null:
-		return
-	_bot_sight.call(&"bind", get_world_3d().direct_space_state, combat.trace.collision_mask, _bot_no_rids,
-		null, null, 0, Vector3.ZERO, 0.0, 0.0)
-
-
 ## The settings a stand-in plays by: its own, or the game's.
 func _bot_settings_of(player: ScPlayer) -> GSBotSettings:
 	if player.has_meta(GSBotSettings.META):

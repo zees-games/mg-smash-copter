@@ -8,10 +8,6 @@ const ScNative := preload("sc_native.gd")
 
 const CHANNEL := "sc.copter"
 
-## What `fly` answers.
-const FLEW_OVER := 1
-const FLEW_INVERTED := 2
-
 ## Where the game writes the pilot's forward and back. See the class documentation.
 const META_CYCLIC := &"cyclic"
 
@@ -59,21 +55,12 @@ func _setup() -> GSResult:
 
 
 func _drive(command: GSVehicleCommand, delta: float) -> void:
-	var body := vehicle.body()
-	var sim := _native.sim
-	if body == null or sim == null or delta <= 0.0:
-		return
-	var cyclic: Vector2 = vehicle.meta.get(META_CYCLIC, Vector2.ZERO)
-	var ceiling := float(vehicle.meta.get(META_CEILING, 0.0))
-	var flew: int = sim.call(&"fly", body, command.throttle, command.brake, cyclic, steering, lift_ratio, gravity,  # perf-lint: allow all one call a chopper a tick
-		_top_speed, ceiling, tunables.engine_force, delta)
-	_note_ceiling(flew & FLEW_OVER != 0, ceiling)
-	_note_inverted(flew & FLEW_INVERTED != 0)
+	if _native.sim != null:
+		_native.sim.drive_chassis(self, command, delta)
 
 
+## Called when it reaches the ceiling or comes away from it.
 func _note_ceiling(over: bool, ceiling: float) -> void:
-	if over == _at_ceiling:
-		return
 	_at_ceiling = over
 	GSLog.debug(CHANNEL, "a chopper reached the ceiling" if over else "a chopper came down from the ceiling", {  # perf-lint: allow alloc on the edge
 		"vehicle": _name(), "ceiling": "%.1f m" % ceiling,  # perf-lint: allow string_build on the edge
@@ -83,8 +70,6 @@ func _note_ceiling(over: bool, ceiling: float) -> void:
 ## DEBUG, on the edge: an inverted machine rights itself, and a pilot who asks why theirs rolled is the reason anybody
 ## reads this.
 func _note_inverted(inverted: bool) -> void:
-	if inverted == _inverted:
-		return
 	_inverted = inverted
 	GSLog.debug(CHANNEL, "a chopper went over on its back" if inverted else "a chopper righted itself", {  # perf-lint: allow alloc on the edge
 		"vehicle": _name(),

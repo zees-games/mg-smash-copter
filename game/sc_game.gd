@@ -202,18 +202,12 @@ func _build_combat() -> void:
 		# Which side an entity is on, or friendly fire is ON in a game that says it is off: [GSDamageResolver._same_team] returns false without a `team_of` [Callable], silently wrong for every team game that forgets it. By entity id, because that is what a damage carries.
 	combat.resolver = GSDamageResolver.with_rules(rules)
 	combat.resolver.hit_groups = GSHitGroup.defaults()
-	combat.resolver.team_of = func(entity_id: int) -> int:
-		return team_of(entities.key_for_id(entity_id))
-
-	# gs-game's "still loading": the one place every hurt passes (a shot, a blast, a crush, the
+	# `adjust` is gs-game's "still loading": the one place every hurt passes (a shot, a blast, a crush, the
 	# floor), and a round counts the living from health, so refusing here keeps a covered seat
 	# alive in the count too. An admin's slay or slap is the operator's word and passes.
-	combat.resolver.adjust = func(damage: GSDamage) -> void:
-		if damage.context.get("admin", false):
-			return
-
-		if not can_be_harmed(entities.key_for_id(damage.victim)):
-			damage.refuse("still loading")
+	if native_loops.sim != null:
+		combat.resolver.team_of = Callable(native_loops.sim, &"side_of").bind(self)
+		combat.resolver.adjust = Callable(native_loops.sim, &"harm_gate").bind(self)
 
 		# `add_child` IS the setup: [GSCombatManager._ready] calls `setup()` itself, and a second explicit call doubled every boot line in a delivered server's log.
 	add_child(combat)
