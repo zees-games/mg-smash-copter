@@ -107,6 +107,7 @@ var _packet_type: Script = ScNetCommand
 var _event_type: Script = ScEvent
 var _request_type: Script = ScRequest
 var CHAT_KINDS: Variant = GSChatMessage.KIND_NAMES
+var Death: Script = GSPlayerDeath
 var _result_type: Script = GSResult
 var _make_packet: Callable = func() -> GSNetInput: return ScNetCommand.new()
 

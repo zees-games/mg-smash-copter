@@ -161,100 +161,10 @@ func _on_vehicle_removed(vehicle: GSVehicleInstance, reason: StringName) -> void
 	_forget_body("v%d" % vehicle.instance_id, reason)
 
 
-func _on_ride_entered(
-	vehicle: GSVehicleInstance, rider_id: StringName, _seat: GSVehicleSeat
-) -> void:
-	_announce_seat(vehicle, rider_id, true)
-
-
-func _on_ride_exited(
-	vehicle: GSVehicleInstance, rider_id: StringName, _seat: GSVehicleSeat, _at: Vector3
-) -> void:
-	_announce_seat(vehicle, rider_id, false)
-
-
-func _announce_seat(vehicle: GSVehicleInstance, rider_id: StringName, seated: bool) -> void:
-	if net == null or not net.is_server:
-		return
-
-	_broadcast(ScEvents.Kind.SEAT, ScEvents.write_seat(
-		session_of(rider_id), net_id_of_node(vehicle.body()), seated
-	))
-
-
-func _on_round_began(number: int, _layout_id: StringName) -> void:
-	_broadcast(ScEvents.Kind.ROUND, ScEvents.write_round(number, true, 0))
-
-
-func _on_round_over(number: int, winner: int) -> void:
-	_broadcast(ScEvents.Kind.ROUND, ScEvents.write_round(number, false, winner))
-
-
-func _on_phase_changed(phase: int) -> void:
-	_broadcast(ScEvents.Kind.PHASE, ScEvents.write_phase(phase))
-
-
-func _on_special_changed(id: StringName, starting: bool, blurb: String) -> void:
-	_broadcast(ScEvents.Kind.SPECIAL, ScEvents.write_special(id, starting, blurb))
-
-
-func _on_player_died(player_id: StringName, by: StringName, why: StringName, weapon_id: StringName) -> void:
-	var who: ScPlayer = game.players.get(player_id) if game != null else null
-	_broadcast(ScEvents.Kind.DEATH, ScEvents.write_death(
-		session_of(player_id), session_of(by) if by != &"" else 0, why,
-		who.death if who != null else null, weapon_id
-	))
-
-
-func _on_platform_collapsed(index: int, why: StringName) -> void:
-	_broadcast(ScEvents.Kind.COLLAPSE, ScEvents.write_collapse(index, why))
-
-
-func _on_shatter(at: Vector3, material: int) -> void:
-	_broadcast(ScEvents.Kind.SHATTER, ScEvents.write_shatter(at, material))
-
-
-func _on_blast(at: Vector3, radius: float) -> void:
-	_broadcast(ScEvents.Kind.BLAST, ScEvents.write_blast(at, radius))
-
-
-## Everybody hears a landing; nobody is told one that did nothing. An event because a client cannot see one (it runs
-## no platform model and its props are frozen mirrors), and the sound is the warning a player on another edge gets
-## before the lean arrives.
-func _on_platform_struck(_index: int, at: Vector3, impulse: float, outcome: int) -> void:
-	if outcome == ScPlatforms.Impact.NONE:
-		return
-
-	_broadcast(ScEvents.Kind.IMPACT, ScEvents.write_impact(at, outcome, impulse))
-
-
-## A view changed on the server. Told to its owner and to nobody else. [b]To the one peer, because a camera is
-## private.[/b] Who somebody is watching is a fact about them that nobody else has any business knowing — and
-## a stand-in, whose peer is zero, is told nothing, which `_tell` guarantees rather than this.
-func _on_spectate_changed(key: String) -> void:
-	var player_id := StringName(key)
-
-	if game == null or game.spectate == null or game.spectate.manager == null:
-		return
-
-	var session_id := session_of(player_id)
-	var peer_id := peer_for_player(session_id)
-
-	if peer_id <= 0 or not _ready_peers.has(peer_id):
-		return
-
-	var view := game.spectate.manager.view(String(player_id))
-	var target := session_of(StringName(view.target)) if view.target != "" else 0
-	var killer := session_of(StringName(view.killer)) if view.killer != "" else 0
-
-	_tell(peer_id, ScEvents.Kind.SPECTATE, ScEvents.write_spectate(
-		session_id, int(view.mode), target, killer, view.death_position
-	))
-
-
 ## Says what a survivor was handed. Called by the game through the module.
 func announce_armed(player_id: StringName, weapon_id: StringName) -> void:
-	_broadcast(ScEvents.Kind.ARMED, ScEvents.write_armed(session_of(player_id), weapon_id))
+	if _sim != null:
+		_sim.announce_armed(self, player_id, weapon_id)
 
 
 func server_tick(tick: int) -> void:
