@@ -118,9 +118,6 @@ func _build_platforms() -> void:
 	platforms.gravity = config.gravity
 	add_child(platforms)
 
-	platforms.collapsed.connect(_on_platform_collapsed)
-	platforms.struck.connect(_on_platform_struck)
-
 
 func _build_props() -> void:
 	props = GSPropSpawner.new()
@@ -139,11 +136,8 @@ func _build_props() -> void:
 	prop_damage.name = "PropDamage"
 	prop_damage.authoritative = authoritative
 	props.add_child(prop_damage)
-	prop_damage.exploded.connect(_on_prop_exploded)
-	prop_damage.broken.connect(_on_prop_broken)
-
-	props.spawned.connect(_on_prop_spawned)
-	props.removed.connect(_on_prop_removed)
+	if native_loops.sim != null:
+		native_loops.sim.connect_impacts(self)
 
 
 func _build_vehicles() -> void:

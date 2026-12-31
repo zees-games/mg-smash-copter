@@ -11,18 +11,8 @@ func _share_along(deck: Deck, z: float) -> float:
 
 ## Takes away a platform that has finished falling.
 func _finish_fall(index: int, deck: Deck) -> void:
-	deck.state = State.GONE
-
-	if deck.body != null and is_instance_valid(deck.body):
-		_by_body.erase(deck.body.get_instance_id())
-		_park_deck(deck.body, deck.is_tower)
-		deck.body = null
-
-	if config.pillar_falls_with_platform and deck.pillar != null:
-		_park_pillar(deck.pillar)
-		deck.pillar = null
-
-	removed.emit(index)
+	if _impact_sim != null:
+		_impact_sim.finish_deck(self, index, deck)
 
 
 ## Writes a deck's four numbers onto the body a player actually collides with.
@@ -95,24 +85,8 @@ func collapse(index: int, why: StringName = WHY_ROUND) -> bool:
 
 
 func _collapse(index: int, deck: Deck, why: StringName) -> void:
-	deck.state = State.FALLING
-	deck.falling_for = 0.0
-	deck.sink_velocity = minf(deck.sink_velocity, -0.4)
-	deck.health = 0.0
-
-		# The collider goes now, not when the slab has finished falling: a rider would be carried forty metres by a floor already gone for everyone else and land alive on the kill plane.
-	var collider := deck.body.get_node_or_null(^"Collision") as CollisionShape3D if deck.body != null else null
-
-	if collider != null:
-		collider.disabled = true
-
-	if deck.body != null and is_instance_valid(deck.body):
-		_by_body.erase(deck.body.get_instance_id())
-
-	collapsed.emit(index, why)
-	GSLog.debug(CHANNEL, "a platform came off its pillar", {
-		"index": index, "cell": "%d,%d" % [deck.column, deck.row], "why": String(why),
-	})
+	if _impact_sim != null:
+		_impact_sim.collapse_deck(self, index, deck, why)
 
 
 ## Adopts a platform's state from the wire. Client side; see [ScPlatformNet].
