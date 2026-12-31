@@ -61,10 +61,8 @@ game/net/sc_events.gd::write_shatter::hot_gdscript	4
 game/net/sc_events.gd::write_team::hot_gdscript	4
 game/net/sc_events.gd::write_toys::hot_gdscript	6
 game/net/sc_hull_view.gd::_behaviour::hot_gdscript	3
-game/net/sc_hull_view.gd::_drawn_feet::hot_gdscript	8
 game/net/sc_hull_view.gd::_name_view::hot_gdscript	8
 game/net/sc_hull_view.gd::_snap::hot_gdscript	8
-game/net/sc_hull_view.gd::_view_of::hot_gdscript	4
 game/net/sc_hull_view.gd::around::hot_gdscript	1
 game/net/sc_hull_view.gd::fill::hot_gdscript	11
 game/net/sc_hull_view.gd::record::hot_gdscript	8

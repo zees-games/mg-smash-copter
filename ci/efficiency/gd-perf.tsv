@@ -59,7 +59,6 @@ game/net/sc_events.gd::write_chat::string_build	6
 game/net/sc_events.gd::write_chat::untyped_array	1
 game/net/sc_hull_view.gd::<members>::untyped_array	1
 game/net/sc_hull_view.gd::_init::untyped_array	1
-game/net/sc_hull_view.gd::_view_of::alloc	1
 game/net/sc_hull_view.gd::record::alloc	1
 game/net/sc_hull_view.gd::wire_combat::alloc	1
 game/net/sc_net_bridge.gd::_apply_effect::string_build	1

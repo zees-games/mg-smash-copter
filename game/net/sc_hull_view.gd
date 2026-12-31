@@ -26,8 +26,8 @@ func _init(game: Object, net: GSNetManager, behaviours: Dictionary) -> void:
 	_behaviours = behaviours
 	view.is_server = net.is_server
 	view.snap_fn = _snap
-	view.view_fn = _view_of
-	view.client_fn = _drawn_feet
+	# What a mover's command named and the feet a client drew are read in GameSpice Sim, so `view_fn` and `client_fn` stay
+	# unset; a subclass that declares `_view_of(mover)` or `_drawn_feet(other, older, span, render)` is asked instead.
 
 
 ## Runs [param work] for [param mover]'s step at [param tick] with the other hulls where the mover's last command said they were drawn.
@@ -45,32 +45,6 @@ func record(tick: int) -> void:
 func fill(command: ScNetCommand, tick: int, mine: ScPlayerNet) -> void:
 	if _sim != null:
 		_sim.fill_view(self, command, tick, mine)
-
-
-## `[lag_q, command_tick, back, span]` of the mover's last command, or null (a stand-in has no behaviour, and no view).
-func _view_of(mover: Variant) -> Variant:
-	var behaviour: ScPlayerNet = _behaviour(mover)
-
-	if behaviour == null:
-		return null
-
-	return [behaviour.last_view_q, behaviour.last_view_tick, behaviour.last_view_back, behaviour.last_view_span]
-
-
-## Client: [param other]'s drawn feet at [param render], from the interpolator's samples.
-func _drawn_feet(other: Variant, older: int, span: int, render: float) -> Variant:
-	var theirs: ScPlayerNet = _behaviour(other)
-	var net := _net
-
-	if theirs == null or theirs.identity == null or net.interpolator == null:
-		return null
-
-	var id: int = theirs.identity.net_id
-
-	if older >= 0:
-		return net.interpolator.value_between(id, &"net_position", older, older + span, render, view.teleport_cut)
-
-	return net.interpolator.value_at(id, &"net_position", render, view.teleport_cut)
 
 
 ## The behaviour of the player with this id, or null (a stand-in has none; neither has an id that is not one).
