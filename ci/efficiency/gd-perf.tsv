@@ -348,8 +348,6 @@ game/sc_touch.gd::build::untyped_array	1
 game/sc_touch.gd::describe::untyped_array	1
 game/sc_touch.gd::touch_layout::alloc	1
 game/sc_touch.gd::touch_layout::string_build	1
-game/sc_vote.gd::_ticked::dynamic_call	1
-game/sc_vote.gd::_ticked::untyped_array	1
 game/sc_vote.gd::refresh_maps::dynamic_call	1
 game/sc_workshop.gd::<members>::untyped_array	1
 game/sc_workshop.gd::_fill::alloc	1

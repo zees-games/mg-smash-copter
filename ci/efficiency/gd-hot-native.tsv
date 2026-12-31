@@ -593,7 +593,6 @@ game/sc_touch.gd::layout::hot_gdscript	7
 game/sc_touch.gd::sync::hot_gdscript	6
 game/sc_touch.gd::takes::hot_gdscript	3
 game/sc_touch.gd::touch_layout::hot_gdscript	5
-game/sc_vote.gd::_ticked::hot_gdscript	9
 game/sc_vote.gd::note_map::hot_gdscript	3
 game/sc_vote.gd::refresh_maps::hot_gdscript	3
 game/sc_weapon_icons.gd::_make::hot_gdscript	3
