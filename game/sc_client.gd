@@ -291,8 +291,7 @@ func _build_netcode() -> GSResult:
 
 	# The only RTT source (gs-net owns no transport); without it commands arrive late past ~30 ms.
 	if link != null and link.has_method("ping_ms"):
-		bridge.rtt_source = func() -> float:
-			return float(maxi(0, int(link.call("ping_ms"))))
+		bridge.rtt_source = GSSimStatic.of(&"GSSimLinkRtt", &"heartbeat").bind(link)
 
 	GSLog.result(CHANNEL, "chat and voice", chat.attach(bridge))
 
