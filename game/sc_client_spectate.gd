@@ -40,7 +40,7 @@ func toggle_roam() -> void:
 	_roam_look = Vector2.ZERO
 
 	if bridge != null:
-		bridge.ask_roam()
+		bridge.call(&"ask_roam")
 		return
 
 	var res: GSResult = game.spectate.toggle_roam(player.player_id)
@@ -66,7 +66,7 @@ func spectate_step(direction: int) -> void:
 		var _heard := audio.click()
 
 	if bridge != null:
-		bridge.ask_spectate(direction)
+		bridge.call(&"ask_spectate", direction)
 		return
 
 	if game == null or game.spectate == null or player == null:

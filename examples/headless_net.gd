@@ -429,7 +429,7 @@ func _test_the_flashlight_crosses() -> void:
 	var server_me: ScPlayer = _server_game.players[key]
 	var mine: ScPlayer = _client_game.players[key]
 	var was := server_me.flashlight
-	_client_bridge.ask_flashlight()
+	_client_bridge.call(&"ask_flashlight")
 	await _steps(8)
 	_check(server_me.flashlight != was, "the server switched it")
 	_check(mine.flashlight == server_me.flashlight, "and the owner is told")
@@ -437,7 +437,7 @@ func _test_the_flashlight_crosses() -> void:
 	_stand_in.flashlight = true
 	await _steps(8)
 	_check(theirs.flashlight, "and the others' flag is the server's")
-	_client_bridge.ask_flashlight()
+	_client_bridge.call(&"ask_flashlight")
 	await _steps(8)
 	_check(server_me.flashlight == was and mine.flashlight == was, "the next ask switches it back")
 	_finished()

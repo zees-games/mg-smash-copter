@@ -154,7 +154,7 @@ func remove_player(session_id: int) -> void:
 		if net.interest != null:
 			net.interest.forget_peer(peer_id)
 
-	_broadcast(ScEvents.Kind.LEAVE, ScEvents.write_player(session_id))
+	call(&"_broadcast", ScEvents.Kind.LEAVE, ScEvents.write_player(session_id))
 	roster_changed.emit(session_id)
 
 
@@ -185,7 +185,7 @@ func _admit(peer_id: int) -> void:
 
 	var session_id := int(_player_of_peer[peer_id])
 
-	_tell(peer_id, ScEvents.Kind.HELLO, ScEvents.write_hello(
+	call(&"_tell", peer_id, ScEvents.Kind.HELLO, ScEvents.write_hello(
 		session_id,
 		game.tick_rate,
 		net.clock.tick,
@@ -197,21 +197,21 @@ func _admit(peer_id: int) -> void:
 
 	# The map, before anything that refers to a part of it.
 	if not _layout_body.is_empty():
-		_tell(peer_id, ScEvents.Kind.LAYOUT, _layout_body)
+		call(&"_tell", peer_id, ScEvents.Kind.LAYOUT, _layout_body)
 		# The field's toys by net id in deck order, which the joiner's own are paired with.
 		if not _toys_body.is_empty():
-			_tell(peer_id, ScEvents.Kind.TOYS, _toys_body)
+			call(&"_tell", peer_id, ScEvents.Kind.TOYS, _toys_body)
 
 	for key: String in _net_of:
 		if not key.begins_with("d"):
 			continue
 
-		_tell(peer_id, ScEvents.Kind.PLATFORM, ScEvents.write_platform(
+		call(&"_tell", peer_id, ScEvents.Kind.PLATFORM, ScEvents.write_platform(
 			int(_net_of[key]), key.substr(1).to_int()
 		))
 
 	for other in _behaviours.keys():
-		_tell(peer_id, ScEvents.Kind.JOIN, _join_body(int(other)))
+		call(&"_tell", peer_id, ScEvents.Kind.JOIN, _join_body(int(other)))
 
 	# And everything standing in the world. A player who joins halfway through a round has
 	# to be told about every prop that is still up, or they walk into cover they cannot see.
@@ -221,15 +221,15 @@ func _admit(peer_id: int) -> void:
 		if behaviour == null or behaviour.prop == null or not is_instance_valid(behaviour.prop):
 			continue
 
-		_tell(peer_id, ScEvents.Kind.PROP, ScEvents.write_prop(
+		call(&"_tell", peer_id, ScEvents.Kind.PROP, ScEvents.write_prop(
 			int(net_id),
 			_kind_of(behaviour),
 			behaviour.replicated_position(),
 			behaviour is ScCopterNet
 		))
 
-	_tell(peer_id, ScEvents.Kind.PHASE, ScEvents.write_phase(game.phase))
-	_tell(peer_id, ScEvents.Kind.CLOCK, _clock_body())
+	call(&"_tell", peer_id, ScEvents.Kind.PHASE, ScEvents.write_phase(game.phase))
+	call(&"_tell", peer_id, ScEvents.Kind.CLOCK, _clock_body())
 
 
 ## Who is here, which side they are on and what field is up. Everything a shot, a prop or the clock sends is

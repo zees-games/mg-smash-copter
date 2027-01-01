@@ -117,7 +117,7 @@ func _replicate_platform(index: int) -> void:
 	_net_of["d%d" % index] = identity.net_id
 	behaviour.pull()
 
-	_broadcast(ScEvents.Kind.PLATFORM, ScEvents.write_platform(identity.net_id, index))
+	call(&"_broadcast", ScEvents.Kind.PLATFORM, ScEvents.write_platform(identity.net_id, index))
 
 
 func _clock_body() -> PackedByteArray:
@@ -175,7 +175,7 @@ func refresh_player(session_id: int, display_name: String, avatar: GSAvatar) -> 
 		player.display_name = display_name
 
 	player.avatar = avatar
-	_broadcast(ScEvents.Kind.JOIN, _join_body(session_id))
+	call(&"_broadcast", ScEvents.Kind.JOIN, _join_body(session_id))
 	return true
 
 
@@ -188,7 +188,7 @@ func _broadcast(kind: int, body: PackedByteArray) -> void:
 		return
 
 	for peer_id in _ready_peers.keys():
-		_tell(int(peer_id), kind, body)
+		call(&"_tell", int(peer_id), kind, body)
 
 
 ## One peer, and never zero. `net.send(msg, 0)` is a BROADCAST in gs-net, so a helper that passed a missing
@@ -234,7 +234,7 @@ func _register_toys() -> void:
 				break
 			ids.append(behaviour.identity.net_id)
 	_toys_body = ScEvents.write_toys(FIELD, ids)
-	_broadcast(ScEvents.Kind.TOYS, _toys_body)
+	call(&"_broadcast", ScEvents.Kind.TOYS, _toys_body)
 
 
 ## A toy's behaviour and identity under [param parent], registered under [param net_id] (0

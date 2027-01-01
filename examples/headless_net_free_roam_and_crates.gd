@@ -24,13 +24,13 @@ func _test_free_roam_crosses() -> void:
 	_check(_client_game.spectate.is_spectating(me), "and the client's mirror is watching too")
 
 	# The ask reaches the bridge's handler and the game's toggle_roam, not the manager direct.
-	_client_bridge.ask_roam()
+	_client_bridge.call(&"ask_roam")
 	await _steps(6)
 	_check(spectate.is_roaming(me), "the server puts a watcher who asks into the free camera")
 	_check(_client_game.spectate.is_roaming(me), "and the client's mirror is told ROAMING")
 	_check(_client_game.spectate.line_for(me).contains("free camera"), "and its line names the free camera")
 
-	_client_bridge.ask_roam()
+	_client_bridge.call(&"ask_roam")
 	await _steps(6)
 	_check(not spectate.is_roaming(me) and not _client_game.spectate.is_roaming(me),
 		"the same key hands the camera back to a player on both ends")
@@ -39,7 +39,7 @@ func _test_free_roam_crosses() -> void:
 	var notices: Array[String] = []
 	_client_bridge.notice_received.connect(func(text: String) -> void: notices.append(text))
 	rules.allow_roaming = false
-	_client_bridge.ask_roam()
+	_client_bridge.call(&"ask_roam")
 	await _steps(6)
 	_check(not spectate.is_roaming(me) and not _client_game.spectate.is_roaming(me),
 		"mp_freeroam 0 refuses the request")
@@ -48,12 +48,12 @@ func _test_free_roam_crosses() -> void:
 	rules.allow_roaming = true
 
 	rules.force_camera = 1
-	_client_bridge.ask_roam()
+	_client_bridge.call(&"ask_roam")
 	await _steps(6)
 	_check(not spectate.is_roaming(me), "mp_forcecamera 1 refuses it too")
 	rules.force_camera = 0
 
-	_client_bridge.ask_roam()
+	_client_bridge.call(&"ask_roam")
 	await _steps(6)
 	_check(spectate.is_roaming(me), "asked again with the policy open, it roams")
 	rules.allow_roaming = false

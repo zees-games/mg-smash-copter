@@ -57,7 +57,7 @@ func _on_player_added(id: StringName) -> void:
 		var avatar: Variant = avatar_fn.call(session_id)
 		player.avatar = avatar as GSAvatar if avatar is GSAvatar else null
 
-	_broadcast(ScEvents.Kind.JOIN, _join_body(session_id))
+	call(&"_broadcast", ScEvents.Kind.JOIN, _join_body(session_id))
 	roster_changed.emit(session_id)
 
 
@@ -67,7 +67,7 @@ func _on_player_removed(id: StringName) -> void:
 	if _behaviours.has(session_id):
 		# The game removed them itself; the entity and the LEAVE are still ours.
 		_release_entity(session_id)
-		_broadcast(ScEvents.Kind.LEAVE, ScEvents.write_player(session_id))
+		call(&"_broadcast", ScEvents.Kind.LEAVE, ScEvents.write_player(session_id))
 		roster_changed.emit(session_id)
 
 
@@ -87,7 +87,7 @@ func _on_world_rebuilt() -> void:
 		return
 
 	_layout_body = _describe_layout()
-	_broadcast(ScEvents.Kind.LAYOUT, _layout_body)
+	call(&"_broadcast", ScEvents.Kind.LAYOUT, _layout_body)
 	_register_toys()
 
 	for index in range(game.platforms.count()):
@@ -117,13 +117,13 @@ func ensure_game_ticked(tick: int) -> void:
 ## announced to everybody.
 @warning_ignore("native_method_override")
 func notice(peer_id: int, text: String) -> void:
-	_tell(peer_id, ScEvents.Kind.NOTICE, ScEvents.write_notice(text))
+	call(&"_tell", peer_id, ScEvents.Kind.NOTICE, ScEvents.write_notice(text))
 
 
 ## One routed line to one peer. What [GSGameServices] sends through, via the link.
 @warning_ignore("native_method_override")
 func send_chat(peer_id: int, wire: Dictionary) -> void:
-	_tell(peer_id, ScEvents.Kind.CHAT, ScEvents.write_chat(wire))
+	call(&"_tell", peer_id, ScEvents.Kind.CHAT, ScEvents.write_chat(wire))
 
 
 ## Somebody who is out asked to look at somebody else. The server's list, the server's rule. [b]A refusal goes
@@ -138,7 +138,7 @@ func _spectate_step(peer_id: int, direction: int) -> void:
 	var moved: GSResult = game.spectate.step(player_key(session_id), direction)
 
 	if not moved.ok:
-		notice(peer_id, moved.error.message)
+		call(&"notice", peer_id, moved.error.message)
 
 
 ## Somebody who is out pressed the free-roam key. The mode is the server's; the refusal
@@ -152,7 +152,7 @@ func _spectate_roam(peer_id: int) -> void:
 	var toggled: GSResult = game.spectate.toggle_roam(player_key(session_id))
 
 	if not toggled.ok:
-		notice(peer_id, toggled.error.message)
+		call(&"notice", peer_id, toggled.error.message)
 
 
 func _board(peer_id: int) -> void:
@@ -164,7 +164,7 @@ func _board(peer_id: int) -> void:
 	var answer := game.try_board(player_key(session_id))
 
 	if not answer.ok:
-		notice(peer_id, answer.error.message)
+		call(&"notice", peer_id, answer.error.message)
 
 
 func _switch_team(peer_id: int, team: int) -> void:
@@ -174,7 +174,7 @@ func _switch_team(peer_id: int, team: int) -> void:
 		return
 
 	if not game.config.allow_team_choice:
-		notice(peer_id, "This server picks the sides.")
+		call(&"notice", peer_id, "This server picks the sides.")
 		return
 
 	var id := player_key(session_id)
@@ -189,13 +189,13 @@ func _switch_team(peer_id: int, team: int) -> void:
 	(game.players[id] as ScPlayer).team = team
 
 	var _moved := game.match_node.switch_team(String(id), team, _tick)
-	_broadcast(ScEvents.Kind.TEAM, ScEvents.write_team(session_id, team))
-	notice(peer_id, "You are on the other side from the next round.")
+	call(&"_broadcast", ScEvents.Kind.TEAM, ScEvents.write_team(session_id, team))
+	call(&"notice", peer_id, "You are on the other side from the next round.")
 
 
 @warning_ignore("native_method_override")
 func ask_ready() -> void:
-	_ask(ScEvents.Ask.READY, PackedByteArray([0]))
+	call(&"_ask", ScEvents.Ask.READY, PackedByteArray([0]))
 
 
 ## Says something. The server decides what it means and who hears it.
@@ -204,35 +204,35 @@ func ask_say(channel_id: StringName, text: String) -> void:
 	if text.strip_edges() == "":
 		return
 
-	_ask(ScEvents.Ask.SAY, ScEvents.write_say(channel_id, text))
+	call(&"_ask", ScEvents.Ask.SAY, ScEvents.write_say(channel_id, text))
 
 
 ## Asks to get into, or out of, whatever is nearest.
 func ask_board() -> void:
-	_ask(ScEvents.Ask.BOARD, ScEvents.write_board())
+	call(&"_ask", ScEvents.Ask.BOARD, ScEvents.write_board())
 
 
 @warning_ignore("native_method_override")
 func ask_team(team: int) -> void:
-	_ask(ScEvents.Ask.TEAM, ScEvents.write_ask_team(team))
+	call(&"_ask", ScEvents.Ask.TEAM, ScEvents.write_ask_team(team))
 
 
 ## Switch the flashlight. The server owns on/off and answers in the player's replicated state.
 @warning_ignore("native_method_override")
 func ask_flashlight() -> void:
-	_ask(ScEvents.Ask.FLASHLIGHT, PackedByteArray([0]))
+	call(&"_ask", ScEvents.Ask.FLASHLIGHT, PackedByteArray([0]))
 
 
 ## Out, and asking for the free camera, or to go back onto a player from it.
 @warning_ignore("native_method_override")
 func ask_roam() -> void:
-	_ask(ScEvents.Ask.ROAM, ScEvents.write_ask_roam())
+	call(&"_ask", ScEvents.Ask.ROAM, ScEvents.write_ask_roam())
 
 
 ## Out, and asking to watch somebody else: +1 next, -1 previous, 0 the other camera.
 @warning_ignore("native_method_override")
 func ask_spectate(direction: int) -> void:
-	_ask(ScEvents.Ask.SPECTATE, ScEvents.write_ask_spectate(direction))
+	call(&"_ask", ScEvents.Ask.SPECTATE, ScEvents.write_ask_spectate(direction))
 
 
 ## Sends one encoded voice packet to the server. Client side.

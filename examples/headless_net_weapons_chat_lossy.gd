@@ -53,11 +53,11 @@ func _test_a_weapon_crosses() -> void:
 
 		# The gun in their hand, as somebody else draws it: dealt as the module announces (every weapon, selected first) and drawn from the snapshot's slot, since a slot alone names no weapon.
 	var current := theirs.weapons.arsenal.current_def()
-	_server_bridge.announce_armed(theirs.player_id, current.id)
+	_server_bridge.call(&"announce_armed", theirs.player_id, current.id)
 	for slot in theirs.weapons.arsenal.slots():
 		var other_def := theirs.weapons.arsenal.slot_at(slot).def
 		if other_def.id != current.id:
-			_server_bridge.announce_armed(theirs.player_id, other_def.id)
+			_server_bridge.call(&"announce_armed", theirs.player_id, other_def.id)
 	_exchange()
 	await _steps(2)
 
@@ -358,7 +358,7 @@ func _test_chat_crosses() -> void:
 			channels.append(channel_id)
 	)
 
-	_client_bridge.ask_say(&"team", "bridge is going")
+	_client_bridge.call(&"ask_say", &"team", "bridge is going")
 	_exchange()
 
 	_check(asked.size() == 1, "the server is asked once", "%d" % asked.size())
@@ -370,7 +370,7 @@ func _test_chat_crosses() -> void:
 	_check(not channels.is_empty() and channels[0] == &"team", "and the channel asked for")
 
 	# An empty line never leaves the client, which is the cheapest rate limit there is.
-	_client_bridge.ask_say(&"team", "   ")
+	_client_bridge.call(&"ask_say", &"team", "   ")
 	_exchange()
 	_check(asked.size() == 1, "an empty line is not sent at all")
 
@@ -380,7 +380,7 @@ func _test_chat_crosses() -> void:
 		func(wire: Dictionary) -> void: drawn.append(str(wire.get("m", "")))
 	)
 
-	_server_bridge.send_chat(CLIENT_PEER, {
+	_server_bridge.call(&"send_chat", CLIENT_PEER, {
 		"n": 1, "t": 0, "c": "team", "k": "say", "s": "u42", "d": "Ada", "w": "",
 		"m": "on my way", "x": {"p": SESSION},
 	})
@@ -392,7 +392,7 @@ func _test_chat_crosses() -> void:
 	var notices: Array[String] = []
 	_client_bridge.notice_received.connect(func(text: String) -> void: notices.append(text))
 
-	_server_bridge.notice(CLIENT_PEER, "you are gagged")
+	_server_bridge.call(&"notice", CLIENT_PEER, "you are gagged")
 	_exchange()
 
 	_check(notices.has("you are gagged"), "and a refusal reaches the one person who asked")
@@ -668,7 +668,7 @@ func _check_watch_policy(me: StringName, mate_key: StringName, notices: Array[St
 		"%.3f m" % eye.distance_to(drawn))
 
 	# The other side is somebody the policy forbids, so the camera key is answered in words.
-	_client_bridge.ask_spectate(0)
+	_client_bridge.call(&"ask_spectate", 0)
 	_exchange()
 	_exchange()
 	_check(
