@@ -1,6 +1,6 @@
 ![Smash Copter banner](https://raw.githubusercontent.com/zees-games/mg-smash-copter/main/docs/banner.png)
 
-A 3D multiplayer game for [Godot 4](https://godotengine.org/), built on [GameSpice](https://gamespice.net): players spawn on top of platforms balanced on single pillars while a cannon in the middle shoots props up into the air that may knock them off. Players must survive in teams or individually to win (depending on server setup). This is heavily inspired off of a classic Counter-Strike: Source MiniGames map called [**mg_3k_smash_lego_copter**](https://gamebanana.com/mods/127650) ([gameplay video](https://www.youtube.com/watch?v=xZED7S1dfBY)).
+A 3D multiplayer game for [Godot 4.7+](https://godotengine.org/), built on [GameSpice](https://gamespice.net): players spawn on top of platforms balanced on single pillars while a cannon in the middle shoots props up into the air that may knock them off. Players must survive in teams or individually to win (depending on server setup). This is heavily inspired off of a classic Counter-Strike: Source MiniGames map called [**mg_3k_smash_lego_copter**](https://gamebanana.com/mods/127650) ([gameplay video](https://www.youtube.com/watch?v=xZED7S1dfBY)).
 
 ![Preview](https://github.com/zees-games/mg-smash-copter/blob/main/images/preview.gif?raw=true)
 
@@ -25,7 +25,7 @@ This game was built with Claude Code and has had little testing with real player
 
 Download the bundle from the [Releases page](https://github.com/zees-games/mg-smash-copter/releases). It needs nothing but Godot: every addon is already inside, copied at a pinned commit. Bundles are attached from the next release on; until the Releases page lists a `-bundle.zip`, use the developer path below.
 
-1. Install [Godot 4.7](https://godotengine.org/download).
+1. Install [Godot 4.7+](https://godotengine.org/download).
 2. Download `mg-smash-copter-<version>-bundle.zip` and unzip it.
 3. In Godot, choose Import, pick `project.godot` in the unzipped folder, and press play. The first open imports every asset, which takes a few minutes.
 
@@ -41,7 +41,7 @@ A plain `git clone` of this repository does not run on its own: the addons are s
 
 ### For developers: GameSpice bootstrap
 
-You need [Godot 4.7](https://godotengine.org/download). The game is built from many GameSpice addons, each in its own repository, so the easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap). It clones every project and links the addons into each one:
+You need [Godot 4.7+](https://godotengine.org/download). The game is built from many GameSpice addons, each in its own repository, so the easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap). It clones every project and links the addons into each one:
 
 ```bash
 git clone https://github.com/gamespice-platform/bootstrap.git
