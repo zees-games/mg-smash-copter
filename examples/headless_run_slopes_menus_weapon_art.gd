@@ -246,7 +246,8 @@ func _test_offline_trigger() -> void:
 	client.game = game
 	client._adopt(me)
 	client._firing = true
-	me.simulate(1, 1.0 / float(TICK_RATE))
+	if me._native.sim.before_player(me, 1.0 / float(TICK_RATE)):
+		me.step_controller(1, 1.0 / float(TICK_RATE), true)
 	var pressed := game.weapon_command_for(me).is_pressed(GSWeaponCommand.BUTTON_ATTACK)
 	_check(me.sampler != null and pressed, "the world's weapon command has the trigger the client holds")
 
