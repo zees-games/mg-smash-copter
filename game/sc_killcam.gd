@@ -24,13 +24,13 @@ var _client: Object = null
 var player_for_fn: Callable = Callable()
 
 ## `func(p: ScPlayer) -> Color`: the colour of the player's side.
-var colour_fn: Callable = func(_p: Node) -> Color: return Color.WHITE
+var colour_fn: Callable = func(_p: Node) -> Color: return Color.WHITE  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 
 ## The killcam's length in seconds; 0 disables.
 var seconds_fn: Callable = func() -> float: return 7.0
 
 ## Seconds, monotonic. Injected by a test.
-var now_fn: Callable = func() -> float: return Time.get_ticks_usec() / 1000000.0
+var now_fn: Callable = func() -> float: return Time.get_ticks_usec() / 1000000.0  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 
 ## Nodes hidden while the replay runs (the HUD): anything with `visible`.
 var hide_while_playing: Array = []
@@ -41,7 +41,7 @@ var killcam: GSKillcam = null
 var camera: Camera3D = null
 
 ## Where the camera sits ([enum GSKillViewRules.Camera]): the server's `mp_killview_camera`.
-var camera_mode_fn: Callable = func() -> int: return GSKillViewRules.Camera.EYE
+var camera_mode_fn: Callable = func() -> int: return GSKillViewRules.Camera.EYE  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 
 ## Layers the camera boom stops against (the level's).
 var world_mask: int = 1

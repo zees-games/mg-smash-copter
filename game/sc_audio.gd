@@ -238,7 +238,7 @@ static func sound_recipes() -> Dictionary:
 
 ## The id a kind of weapon use sounds like. `ZeeWeaponNet.KIND_*` in, an id or nothing out.
 ## By kind, the same three-bit number a watcher already receives: a sound per weapon would need a definition lookup per watcher or a wider wire field, for a distinction nobody hears across a showdown.
-static func weapon_sound(kind: int) -> StringName:
+static func weapon_sound(kind: int) -> StringName:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var sim := ScNative.new().sim
 	return sim.call(&"weapon_sound_id", kind) if sim != null else &""
 

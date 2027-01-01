@@ -116,20 +116,20 @@ func ensure_game_ticked(tick: int) -> void:
 ## talking too fast" and "you are gagged" are nobody else's business and a broadcast refusal is a punishment
 ## announced to everybody.
 @warning_ignore("native_method_override")
-func notice(peer_id: int, text: String) -> void:
+func notice(peer_id: int, text: String) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	call(&"_tell", peer_id, ScEvents.Kind.NOTICE, ScEvents.write_notice(text))
 
 
 ## One routed line to one peer. What [GSGameServices] sends through, via the link.
 @warning_ignore("native_method_override")
-func send_chat(peer_id: int, wire: Dictionary) -> void:
+func send_chat(peer_id: int, wire: Dictionary) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	call(&"_tell", peer_id, ScEvents.Kind.CHAT, ScEvents.write_chat(wire))
 
 
 ## Somebody who is out asked to look at somebody else. The server's list, the server's rule. [b]A refusal goes
 ## back as a notice rather than being dropped.[/b] "This server only lets you watch your own side" is the
 ## answer to a key that did nothing, and a key that silently does nothing is reported as broken.
-func _spectate_step(peer_id: int, direction: int) -> void:
+func _spectate_step(peer_id: int, direction: int) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var session_id := player_for_peer(peer_id)
 
 	if session_id == 0 or game.spectate == null:
@@ -143,7 +143,7 @@ func _spectate_step(peer_id: int, direction: int) -> void:
 
 ## Somebody who is out pressed the free-roam key. The mode is the server's; the refusal
 ## ("Free roam is off on this server") goes back as a notice, like a refused step.
-func _spectate_roam(peer_id: int) -> void:
+func _spectate_roam(peer_id: int) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var session_id := player_for_peer(peer_id)
 
 	if session_id == 0 or game.spectate == null:
@@ -155,7 +155,7 @@ func _spectate_roam(peer_id: int) -> void:
 		call(&"notice", peer_id, toggled.error.message)
 
 
-func _board(peer_id: int) -> void:
+func _board(peer_id: int) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var session_id := player_for_peer(peer_id)
 
 	if session_id == 0:
@@ -167,7 +167,7 @@ func _board(peer_id: int) -> void:
 		call(&"notice", peer_id, answer.error.message)
 
 
-func _switch_team(peer_id: int, team: int) -> void:
+func _switch_team(peer_id: int, team: int) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var session_id := player_for_peer(peer_id)
 
 	if session_id == 0 or team < 1 or team > game.config.team_count:
@@ -194,13 +194,13 @@ func _switch_team(peer_id: int, team: int) -> void:
 
 
 @warning_ignore("native_method_override")
-func ask_ready() -> void:
+func ask_ready() -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	call(&"_ask", ScEvents.Ask.READY, PackedByteArray([0]))
 
 
 ## Says something. The server decides what it means and who hears it.
 @warning_ignore("native_method_override")
-func ask_say(channel_id: StringName, text: String) -> void:
+func ask_say(channel_id: StringName, text: String) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if text.strip_edges() == "":
 		return
 
@@ -208,7 +208,7 @@ func ask_say(channel_id: StringName, text: String) -> void:
 
 
 ## Asks to get into, or out of, whatever is nearest.
-func ask_board() -> void:
+func ask_board() -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	call(&"_ask", ScEvents.Ask.BOARD, ScEvents.write_board())
 
 
@@ -225,13 +225,13 @@ func ask_flashlight() -> void:
 
 ## Out, and asking for the free camera, or to go back onto a player from it.
 @warning_ignore("native_method_override")
-func ask_roam() -> void:
+func ask_roam() -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	call(&"_ask", ScEvents.Ask.ROAM, ScEvents.write_ask_roam())
 
 
 ## Out, and asking to watch somebody else: +1 next, -1 previous, 0 the other camera.
 @warning_ignore("native_method_override")
-func ask_spectate(direction: int) -> void:
+func ask_spectate(direction: int) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	call(&"_ask", ScEvents.Ask.SPECTATE, ScEvents.write_ask_spectate(direction))
 
 

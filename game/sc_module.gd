@@ -363,7 +363,7 @@ func _bind_config(world: ScGame) -> GSResult:
 	workbench.restart_round_fn = func(_args: Variant) -> GSResult:
 		world.start()
 		return GSResult.success("round restarted")
-	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:
+	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return server != null and server.admins != null and actor is String \
 			and bool(server.admins.uid_has_permission(actor, flag))
 	for set: GSProfileSet in binder.profile_sets():
@@ -556,7 +556,7 @@ func _build_maps(world: ScGame) -> void:
 	var map_commands := GSMapCommands.new()
 	map_commands.session = maps
 	map_commands.change_fn = world.change_layout_now
-	map_commands.player_count_fn = func() -> int:
+	map_commands.player_count_fn = func() -> int:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return world.players.size()
 	map_commands.rotation_file_fn = func() -> GSMapRotationFile:
 		return maps.rotation_file if maps != null else null
@@ -571,7 +571,7 @@ func _build_maps(world: ScGame) -> void:
 	# maps.yml: which layouts the draw, the ballot and nominations may choose. Read now, and
 	# again when the cvar is set; a `sv_map_rotation <name>` switch re-applies on its own and
 	# the ballot is refreshed with every layout built (ScVote.note_layout).
-	world.layout_in_rotation_fn = func(id: StringName) -> bool:
+	world.layout_in_rotation_fn = func(id: StringName) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return maps == null or maps.in_rotation(id)
 	add_cvar(
 		"sv_map_rotation_file", maps.rotation_file_name,
@@ -695,7 +695,7 @@ func _wire_progress(world: ScGame) -> void:
 	# Filed under gs-game's stable per-server key (guests too), so it outlives the connection
 	# and a restart; see [ScProgress].
 	if world.progress != null:
-		world.progress.durable_key_fn = func(id: StringName) -> String:
+		world.progress.durable_key_fn = func(id: StringName) -> String:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 			var session: GSClientSession = server.session_by_userid(ScNetBridge.session_of(id)) \
 				if server != null else null
 			return String(stats_feed.key_for(session)) if session != null and stats_feed != null else ""

@@ -32,7 +32,7 @@ func is_spectating() -> bool:
 ## The free-roam key: into a free camera while out, and back onto a player from it. On a
 ## connected client the server decides (it owns the mode, and says no with a notice when
 ## `mp_freeroam 0` or `mp_forcecamera` forbids it); offline the local world is the server.
-func toggle_roam() -> void:
+func toggle_roam() -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if not is_spectating():
 		return
 
@@ -61,7 +61,7 @@ func _key(action: StringName) -> String:
 
 
 ## Asks for the next or previous person to watch, or the other camera.
-func spectate_step(direction: int) -> void:
+func spectate_step(direction: int) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if audio != null:
 		var _heard := audio.click()
 

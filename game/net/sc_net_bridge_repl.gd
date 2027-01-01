@@ -183,7 +183,7 @@ func refresh_player(session_id: int, display_name: String, avatar: GSAvatar) -> 
 ## encoder was handed something already gone (a player released before the LEAVE was written), and a zero-length
 ## event decodes as a valid message about nothing.
 @warning_ignore("native_method_override")
-func _broadcast(kind: int, body: PackedByteArray) -> void:
+func _broadcast(kind: int, body: PackedByteArray) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if net == null or not net.is_server or body.is_empty():
 		return
 

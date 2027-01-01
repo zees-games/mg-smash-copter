@@ -11,7 +11,7 @@ func _rotation_commands() -> Dictionary:
 func _bind_vote_hooks(world: ScGame) -> void:
 	# Nothing to vote on when the operator turned the per-round draw off: they asked for one
 	# layout all evening.
-	vote.maps_fn = func() -> Array:
+	vote.maps_fn = func() -> Array:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var out: Array = []
 
 		if not world.config.vary_layout:
@@ -34,7 +34,7 @@ func _bind_vote_hooks(world: ScGame) -> void:
 			var _said: Variant = chat.call("announce", line, ScServices.CH_ALL)
 		elif server != null:
 			server.broadcast_message(line)
-	vote.is_admin_fn = func(voter: StringName) -> bool:
+	vote.is_admin_fn = func(voter: StringName) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 		return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
 	vote.ballot_fn = func(state: Dictionary) -> void:
@@ -47,7 +47,7 @@ func _bind_vote_hooks(world: ScGame) -> void:
 			server.send_notice(session, GSNotice.make(
 				&"", "", float(state.get("seconds", -1.0)), LAYOUT_BALLOT_TOPIC, data
 			))
-	vote.people_fn = func(voter: StringName) -> Dictionary:
+	vote.people_fn = func(voter: StringName) -> Dictionary:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 
 		if session == null:

@@ -20,7 +20,7 @@ func _on_armed(session_id: int, weapon_id: StringName) -> void:
 ## Builds a view model for this player's own hands at the handover.
 ##
 ## Drawn, never decided (`authority` is false): the server owns every shot and this is a gun that visibly deploys, reloads and kicks.
-func _arm_locally() -> void:
+func _arm_locally() -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if weapons != null or player == null:
 		return
 

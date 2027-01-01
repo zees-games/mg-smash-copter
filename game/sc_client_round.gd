@@ -28,10 +28,10 @@ func _note_death(victim: StringName, by: StringName, why: StringName, weapon_id:
 func _build_killcam() -> void:
 	killcam = ScKillcam.new()
 	killcam.name = "RoundKillcam"
-	killcam.players_fn = func() -> Array: return game.players.values() if game != null else []
-	killcam.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key) if game != null else null
+	killcam.players_fn = func() -> Array: return game.players.values() if game != null else []  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
+	killcam.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key) if game != null else null  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	killcam._client = self
-	killcam.colour_fn = func(p: ScPlayer) -> Color: return _team_colour(game.team_of(p.player_id))
+	killcam.colour_fn = func(p: ScPlayer) -> Color: return _team_colour(game.team_of(p.player_id))  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	killcam.seconds_fn = func() -> float: return _killcam_sec if _killcam_sec >= 0.0 else game.config.killcam_seconds
 	killcam.hide_while_playing = [hud, chat.window if chat != null else null]
 	killcam.camera_mode_fn = Callable(self, &"get").bind(&"_killcam_camera")

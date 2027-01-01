@@ -131,7 +131,7 @@ func remove_peer(peer_id: int) -> void:
 
 
 ## Removes a player whether or not a peer is behind it — a bot has none.
-func remove_player(session_id: int) -> void:
+func remove_player(session_id: int) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if not _behaviours.has(session_id):
 		return
 
@@ -167,7 +167,7 @@ func _on_request(_message: Object) -> void:
 
 ## Everything in the world, to one peer, once its own copy exists.
 ## On READY and not on connect: gs-server's signon finishes and THEN the client builds its scene, so earlier JOIN, LAYOUT and PLATFORM land on a node that does not exist yet.
-func _admit(peer_id: int) -> void:
+func _admit(peer_id: int) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if peer_id <= 0:
 		return
 
