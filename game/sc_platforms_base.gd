@@ -132,7 +132,7 @@ class Deck extends RefCounted:
 	## The surface's normal, from the lean. A lean of `+x` puts the +X edge DOWN, so the normal tips
 	## toward +X, the opposite of how it looks: the plane `(sin t, cos t, 0)` through the pivot is lower
 	## at `+x`. Writing `-sin` still tips and collapses, in the wrong direction, and nothing errors.
-	# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
+	# hot-script: rules a cached answer: the native flight works it out from the lean itself. Per-tick work here: WRITE IT IN RUST.
 	func normal() -> Vector3:
 		if lean != _normal_lean:
 			_normal_lean = lean
