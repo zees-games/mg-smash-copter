@@ -375,6 +375,7 @@ func _publish_rank(player_id: StringName) -> void:
 
 
 ## Begins a person's tracking on first sight and returns their key.
+# hot-script: rules runs on an event: once per player, or when a stat is earned. Per-tick work here: WRITE IT IN RUST.
 func _ensure(player_id: StringName, body: ScPlayer) -> StringName:
 	var key := _key(player_id)
 
@@ -412,6 +413,7 @@ func report_kill(killer: int, victim: int, weapon: String) -> void:
 
 ## The key a player's numbers are filed under. Asked of [member durable_key_fn] once, then
 ## remembered; see the class note.
+# hot-script: rules runs on an event: once per player, or when a stat is earned. Per-tick work here: WRITE IT IN RUST.
 func _key(player_id: StringName) -> StringName:
 	if _keys.has(player_id):
 		return _keys[player_id]

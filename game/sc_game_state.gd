@@ -382,6 +382,7 @@ func _is_alive(key: String) -> bool:
 
 ## Whether [param player_id] may be damaged or eliminated now: false while their client is behind
 ## its loading cover. True for anybody the gate does not know (bots, offline).
+# hot-script: hook a game may override it: or event caller. Per-tick work here: WRITE IT IN RUST.
 func can_be_harmed(player_id: StringName) -> bool:
 	return not harm_gate.is_valid() or bool(harm_gate.call(player_id))
 
