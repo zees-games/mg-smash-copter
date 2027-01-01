@@ -14,8 +14,8 @@ const ScPropNet := preload("sc_prop_net.gd")
 const ScRequest := preload("sc_request.gd")
 
 ## gs-sim makes the entities for props and choppers, and says why when it cannot.
-const _identity_script := GSNetIdentity
-const _log_script := GSLog
+var _identity_script: Variant = GSNetIdentity
+var _log_script: Variant = GSLog
 
 const ScContent := preload("../sc_content.gd")
 const ScGame := preload("../sc_game.gd")
