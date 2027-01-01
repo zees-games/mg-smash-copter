@@ -259,7 +259,6 @@ game/sc_game_state.gd::_apply_gravity::hot_gdscript	9
 game/sc_game_state.gd::_is_alive::hot_gdscript	2
 game/sc_game_state.gd::_set_riding::hot_gdscript	7
 game/sc_game_state.gd::alive_count::hot_gdscript	3
-game/sc_game_state.gd::can_be_harmed::hot_gdscript	1
 game/sc_game_state.gd::decide_death::hot_gdscript	10
 game/sc_game_state.gd::delta_for_tick::hot_gdscript	1
 game/sc_game_state.gd::ensure_runtime::hot_gdscript	5
@@ -416,9 +415,7 @@ game/sc_player.gd::tunables_for::hot_gdscript	27
 game/sc_player.gd::weapon_catalogue::hot_gdscript	4
 game/sc_progress.gd::_begin::hot_gdscript	5
 game/sc_progress.gd::_end::hot_gdscript	5
-game/sc_progress.gd::_ensure::hot_gdscript	6
 game/sc_progress.gd::_feed_key::hot_gdscript	7
-game/sc_progress.gd::_key::hot_gdscript	12
 game/sc_progress.gd::_publish_rank::hot_gdscript	3
 game/sc_progress.gd::boards::hot_gdscript	1
 game/sc_progress.gd::catalogue::hot_gdscript	31
