@@ -45,9 +45,7 @@ func _build_entity(player: ScPlayer, peer_id: int) -> GSNetIdentity:
 	_behaviours[session_id] = behaviour
 
 	# Only ever emitted on a mirror, where the snapshot is what says a weapon was used.
-	behaviour.weapon_used.connect(func(times: int, kind: int) -> void:
-		weapon_used_by.emit(session_id, times, kind)
-	)
+	behaviour.weapon_used.connect(Callable(ScSeatWire.seat, &"weapon_used").bind(self, session_id))
 	return identity
 
 
