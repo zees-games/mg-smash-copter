@@ -443,7 +443,7 @@ func is_alive() -> bool:
 ## Draws [member beacon] at [param at], and says whether it pinged this frame.
 ##
 ## Called by the client once a frame for every player it knows, never by the world (a server draws nothing). Only while alive: a ring round somebody who is out marks nothing. [param at] is the DRAWN position; [param local_view] hides the column on the beaconed player's own screen.
-func present_beacon(delta: float, at: Vector3, local_view: bool) -> bool:
+func present_beacon(delta: float, at: Vector3, local_view: bool) -> bool:  # hot-script: hook made and taken away once per beacon; each frame is native in rounds/bodies.rs. Per-tick work here: WRITE IT IN RUST.
 	if not beacon or not is_alive():
 		if beacon_marker != null:
 			beacon_marker.queue_free()

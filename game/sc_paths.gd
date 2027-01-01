@@ -7,9 +7,11 @@ const _SELF := preload("sc_paths.gd")
 const ZEE_PROBE := "assets/low-poly-guns/battle_rifle.glb"
 
 
+# hot-script: rules built once when the path or map loads. Per-tick work here: WRITE IT IN RUST.
 static func root() -> String: return GSGamePaths.root_of(_SELF)
 
 
+# hot-script: rules built once when the path or map loads. Per-tick work here: WRITE IT IN RUST.
 static func rebase(path: String) -> String: return GSGamePaths.rebase_onto(path, root())
 
 
