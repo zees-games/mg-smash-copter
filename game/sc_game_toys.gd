@@ -114,7 +114,8 @@ func _on_player_died(player: ScPlayer, damage: GSDamage) -> void:
 	# last of a side going is an elimination), dropping the phase to IDLE and filing the numbers, so a kill counted
 	# after that is in no phase and no round. The winning shot of every showdown was missing.
 	if spectate != null and authoritative:
-		spectate.on_died(
+		spectate.call(
+			&"on_died",
 			player.player_id, by, why == DIED_FELL,
 			damage.point if damage.point != Vector3.ZERO else player.global_position,
 			config.deck_height, _tick
