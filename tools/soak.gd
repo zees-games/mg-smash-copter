@@ -148,7 +148,7 @@ func _in_firefight(body: ScPlayer) -> bool:
 	return false
 
 
-## `--trace` prints each live stand-in once a second in the showdown: position, speed, zone.
+## `--trace` prints each live stand-in once a second in the showdown: position and speed.
 func _trace(id: StringName, body: ScPlayer) -> void:
 	if not OS.get_cmdline_user_args().has("--trace"):
 		return
@@ -158,9 +158,8 @@ func _trace(id: StringName, body: ScPlayer) -> void:
 	_traced_sec[id] = sec
 	var p := body.controller.state.position
 	var v := body.controller.state.velocity
-	var zone: Dictionary = _game._showdown_zone(p)
-	print("TRACE t=%d %s team=%d hp=%s pos=(%.1f,%.1f,y%.1f) v=%.1f %s arm=%d s=%.1f" % [sec, id, body.team, str(body.health.health), p.x, p.z, p.y,
-		Vector2(v.x, v.z).length(), zone.where, zone.arm, zone.s])
+	print("TRACE t=%d %s team=%d hp=%s pos=(%.1f,%.1f,y%.1f) v=%.1f" % [sec, id, body.team, str(body.health.health), p.x, p.z, p.y,
+		Vector2(v.x, v.z).length()])
 
 
 func _fail(why: String) -> void:
