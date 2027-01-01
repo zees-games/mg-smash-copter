@@ -235,6 +235,7 @@ class Layout extends RefCounted:
 		}
 
 
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 static func _make(
 	p_id: StringName,
 	p_name: String,

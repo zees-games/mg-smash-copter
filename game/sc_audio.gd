@@ -243,6 +243,7 @@ static func weapon_sound(kind: int) -> StringName:
 	return sim.call(&"weapon_sound_id", kind) if sim != null else &""
 
 
+# hot-script: rules runs when a sound is baked, placed or started. Per-tick work here: WRITE IT IN RUST.
 static func _placed(
 	id: StringName,
 	max_distance: float,

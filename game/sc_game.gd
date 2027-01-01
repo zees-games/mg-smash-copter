@@ -376,6 +376,7 @@ func _step_bodies_only(delta: float) -> void:
 	_walk(delta, true)
 
 
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _walk(delta: float, covered: bool) -> void:
 	if native_loops.sim != null:
 		native_loops.sim.walk(self, delta, covered)

@@ -111,6 +111,7 @@ class Active extends RefCounted:
 			quake_interval = special.quake_interval
 
 
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 static func _make(
 	p_id: StringName, p_name: String, p_weight: float, p_blurb: String
 ) -> Special:

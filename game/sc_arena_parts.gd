@@ -62,6 +62,7 @@ func _block(node_name: String, at: Transform3D, size: Vector3, role: ScTextures.
 ## One flat surface with a kerb around it, open wherever a catwalk joins it.
 ##
 ## [param openings] are the directions, from the pad's middle, that a catwalk leaves in.
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 func _pad(
 	node_name: String, at: Vector3, size: Vector2, role: ScTextures.Role,
 	ends: bool = true, openings: Array[Vector2] = []
@@ -138,6 +139,7 @@ func _build_kerb(
 
 ## One piece of kerb on [param body]: a `Kerb<suffix>` mesh and a `KerbHit<suffix>` collider
 ## of [param span], standing on the surface at [param place].
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 func _kerb_piece(
 	body: StaticBody3D, suffix: String, span: Vector3, place: Vector3, material: Material
 ) -> void:
@@ -178,6 +180,7 @@ func _classify(body: Node, layer_id: StringName) -> void:
 ## What is left of one edge's kerb once every catwalk crossing it is cut out, as (from, to) along the edge.
 ##
 ## Cut where the catwalk's STRIP crosses the edge, not its middle: at three, five or six sides it meets the ring at an angle, and a gap measured along the edge is narrower than the walkway.
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 static func _kerb_pieces(
 	edge: Vector3, along_x: bool, half_run: float, openings: Array[Vector2]
 ) -> Array[Vector2]:

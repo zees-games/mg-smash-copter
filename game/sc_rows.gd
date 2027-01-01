@@ -21,6 +21,7 @@ func _init() -> void:
 
 
 ## Once after a join or a leave, asked by `smash/walk.rs`.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _seat(players: Dictionary) -> void:  # perf-lint: allow untyped_array the game's own table
 	_seated.clear()
 	_ids.clear()

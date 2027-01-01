@@ -119,6 +119,7 @@ static func _w() -> GSNetWriter:
 	return GSNetWriter.new()
 
 
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 static func write_hello(
 	player_id: int,
 	tick_rate: int,
@@ -181,6 +182,7 @@ static func read_toys(r: GSNetReader) -> Dictionary:
 	return {"map_id": map_id, "ids": ids, "ok": r.ok()}
 
 
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 static func write_layout(
 	layout_id: StringName,
 	columns: int,
@@ -287,6 +289,7 @@ static func read_platform(r: GSNetReader) -> Dictionary:
 ## A join, or a change to who somebody is: their name, their side, their avatar.
 ## The avatar is the document (JSON, capped at [constant AVATAR_BYTES], empty for the stock person), not a skin index, so a slot added later needs no new wire.
 ## Appended, never inserted: a field before it would move the team for every reader of the old layout.
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 static func write_join(
 	player_id: int, net_id: int, display_name: String, team: int,
 	avatar: GSAvatar = null
@@ -354,6 +357,7 @@ static func read_team(r: GSNetReader) -> Dictionary:
 
 ## Something the world has put out: a prop, or a chopper.
 ## [param vehicle] says which catalogue [param kind_id] is in: a bit, not a second message kind, since the two are otherwise identical and would be two decoders to keep in step.
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 static func write_prop(
 	net_id: int, kind_id: StringName, at: Vector3, vehicle: bool
 ) -> PackedByteArray:
@@ -367,6 +371,7 @@ static func write_prop(
 
 ## The clock, and the three numbers a client cannot count for itself.
 ## `standing` is why this message exists: a client runs no platform model (its platforms are mirrors moved by snapshots), and this is the number that tells a player whether there is anywhere left to stand.
+# hot-script: rules runs when a peer joins; the steady clock line is built natively. Per-tick work here: WRITE IT IN RUST.
 static func write_clock(
 	round_number: int,
 	elapsed: float,

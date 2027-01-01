@@ -436,6 +436,7 @@ func _on_config_field(key: String, _value: Variant, source: String) -> void:
 ## Registers one live numeric cvar that writes through to the world's configuration.
 ##
 ## The default is the value the world was built with: a literal default would be a second copy of what `defaults < JSON < environment < argv` decided, and would reset an operator's `SC_SURVIVAL_SECONDS=240` when written back.
+# hot-script: rules runs at setup, on a setting change or on a command. Per-tick work here: WRITE IT IN RUST.
 func _tunable(
 	cvar_name: String, current: float, description: String, apply: Callable, at_least: float = NAN,
 	at_most: float = NAN

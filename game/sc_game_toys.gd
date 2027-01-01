@@ -10,7 +10,7 @@ var _own_command: bool = not ScNative.is_stock(self, "sc_game.gd", ["weapon_comm
 
 ## One tick of everybody's weapons. A shot is resolved by gs-combat, never by the rig: a behaviour reaching into a
 ## `GSHealth` would be a client deciding who dies.
-# native-twin: GSSimArmedTurn.run
+# native-twin: GSSimCopter.advance_weapons
 func _advance_weapons() -> void:
 	if native_loops.sim != null:
 		native_loops.sim.advance_weapons(self)

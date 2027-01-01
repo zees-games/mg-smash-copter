@@ -96,6 +96,7 @@ func _on_world_rebuilt() -> void:
 
 ## Says what a survivor was handed. Called by the game through the module.
 @warning_ignore("native_method_override")
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 func announce_armed(player_id: StringName, weapon_id: StringName) -> void:
 	if _sim != null:
 		_sim.announce_armed(self, player_id, weapon_id)

@@ -250,7 +250,7 @@ var _gun_command_last := GSWeaponCommand.new()
 var _gun_turn: RefCounted = GSNativeHooks.make(&"GSSimArmedTurn", "the drawn gun does not move")
 
 
-# native-twin: GSSimArmedTurn.drawn
+# native-twin: GSSimCopter.drawn_client
 func _drive_view_model(command: GSFpsCommand) -> void:
 	if _sim != null:
 		_sim.drawn_client(self, command)

@@ -356,7 +356,7 @@ func _avatar_figure(peer_id: int) -> Object:
 	return who.figure.person if who != null and who.figure != null else null
 
 
-func _adopt(candidate: ScPlayer) -> void:  # hot-script: wiring once per adopted player, not per tick
+func _adopt(candidate: ScPlayer) -> void:  # hot-script: rules wiring once per adopted player, not per tick. Per-tick work here: WRITE IT IN RUST.
 	if candidate == null or player == candidate:
 		return
 
