@@ -107,7 +107,7 @@ func _game_load() -> GSResult:
 
 	# gs-game's "still loading": a seat behind its client's cover is neither hurt nor eliminated
 	# (see ScGame.harm_gate). Asked by player id, resolved to a peer through the bridge.
-	world.harm_gate = GSSimDamageGates.seat_harmed.bind(self)
+	world.harm_gate = GSSimStatic.of(&"GSSimDamageGates", &"seat_harmed").bind(self)
 
 	_wire_chat()
 	_wire_identity()

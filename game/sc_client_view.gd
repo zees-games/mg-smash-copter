@@ -133,7 +133,7 @@ func _build_camera() -> void:
 		# Other players and stand-ins: hidden when one is at the lens, faded in third person when between camera and you. Handed the figures rather than looked up by a query: a hull is off while mp_solidplayers is 0, exactly when a body walks through you.
 	_fade = GSCameraFade.new()
 	_fade.name = "Fade"
-	_fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
+	_fade.bodies_fn = GSSimStatic.of(&"GSSimSides", &"fade_bodies").bind(self)
 	camera.add_child(_fade)
 
 	if not game.view_rules.changed.is_connected(_on_view_rules_changed):
