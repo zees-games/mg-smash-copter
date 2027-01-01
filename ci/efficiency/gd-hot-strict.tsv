@@ -1,17 +1,6 @@
 # gd-native-strict
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-game/sc_audio.gd::_gear_of::unported_gdscript	2
 game/sc_client.gd::_adopt::unported_gdscript	19
 game/sc_client.gd::_release_held::unported_gdscript	4
-game/sc_game.gd::_walk::unported_gdscript	8
-game/sc_game_flow.gd::_lay_out_round::unported_gdscript	25
+game/sc_game_flow.gd::_lay_out_round::unported_gdscript	23
 game/sc_game_state.gd::asked_start_map::unported_gdscript	2
-game/sc_player.gd::after_tick::unported_gdscript	1
-game/sc_player.gd::before_tick::unported_gdscript	9
-game/sc_player.gd::hear_ticks::unported_gdscript	6
-game/sc_player.gd::held_id::unported_gdscript	5
-game/sc_player.gd::pace_scale::unported_gdscript	3
-game/sc_rows.gd::_seat::unported_gdscript	11
-game/sc_rows.gd::_take::unported_gdscript	4
-game/sc_rows.gd::ready::unported_gdscript	14
-game/sc_rows.gd::release::unported_gdscript	2
